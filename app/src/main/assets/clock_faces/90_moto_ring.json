@@ -113,7 +113,7 @@
       "height": 700,
       "color": "#FFFFFF",
       "caps": true,
-      "tracking": 0.04,
+      "tracking": 0.03,
       "shadow": 0.45,
       "sleepStyle": "NONE",
       "change": "FADE"
@@ -121,63 +121,63 @@
   ],
   "large": {
     "stack": {
-      "width": 0.44,
-      "height": 0.44,
+      "width": 0.46,
+      "height": 0.46,
       "children": [
         {
           "layer": "ring",
-          "size": 0.44,
+          "size": 0.46,
           "anchor": "CENTER"
         },
         {
           "layer": "fx",
-          "size": 0.44,
+          "size": 0.46,
           "anchor": "CENTER"
         },
         {
           "column": {
-            "gap": 0.02,
+            "gap": 0.026,
             "align": "CENTER",
             "children": [
               {
                 "row": {
-                  "gap": 0.008,
+                  "gap": 0.012,
                   "align": "CENTER",
                   "children": [
                     {
                       "layer": "wicon",
-                      "size": 0.032
+                      "size": 0.028
                     },
                     {
                       "layer": "wtemp",
-                      "size": 0.028
+                      "size": 0.026
                     }
                   ]
                 }
               },
               {
                 "row": {
-                  "gap": 0.004,
+                  "gap": 0.007,
                   "align": "CENTER",
                   "children": [
                     {
                       "layer": "hours",
-                      "size": 0.075
+                      "size": 0.068
                     },
                     {
                       "layer": "colon",
-                      "size": 0.075
+                      "size": 0.068
                     },
                     {
                       "layer": "minutes",
-                      "size": 0.075
+                      "size": 0.068
                     }
                   ]
                 }
               },
               {
                 "layer": "date",
-                "size": 0.022
+                "size": 0.02
               }
             ]
           },
@@ -190,63 +190,63 @@
   },
   "small": {
     "stack": {
-      "width": 0.2728,
-      "height": 0.2728,
+      "width": 0.2852,
+      "height": 0.2852,
       "children": [
         {
           "layer": "ring",
-          "size": 0.2728,
+          "size": 0.2852,
           "anchor": "CENTER"
         },
         {
           "layer": "fx",
-          "size": 0.2728,
+          "size": 0.2852,
           "anchor": "CENTER"
         },
         {
           "column": {
-            "gap": 0.0124,
+            "gap": 0.0161,
             "align": "CENTER",
             "children": [
               {
                 "row": {
-                  "gap": 0.005,
+                  "gap": 0.0074,
                   "align": "CENTER",
                   "children": [
                     {
                       "layer": "wicon",
-                      "size": 0.0198
+                      "size": 0.0174
                     },
                     {
                       "layer": "wtemp",
-                      "size": 0.0174
+                      "size": 0.0161
                     }
                   ]
                 }
               },
               {
                 "row": {
-                  "gap": 0.0025,
+                  "gap": 0.0043,
                   "align": "CENTER",
                   "children": [
                     {
                       "layer": "hours",
-                      "size": 0.0465
+                      "size": 0.0422
                     },
                     {
                       "layer": "colon",
-                      "size": 0.0465
+                      "size": 0.0422
                     },
                     {
                       "layer": "minutes",
-                      "size": 0.0465
+                      "size": 0.0422
                     }
                   ]
                 }
               },
               {
                 "layer": "date",
-                "size": 0.0136
+                "size": 0.0124
               }
             ]
           },
