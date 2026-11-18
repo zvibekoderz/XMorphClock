@@ -104,7 +104,10 @@ object ClockFaceJsonMapper {
             gaugeSweep = json.optFloat("gaugeSweep", 270f),
             effectKind = json.optString("effectKind", "auto").ifEmpty { "auto" },
             effectDensity = json.optFloat("effectDensity", 1f),
-            effectSpeed = json.optFloat("effectSpeed", 1f)
+            effectSpeed = json.optFloat("effectSpeed", 1f),
+            animKind = json.optString("animKind", "none").ifEmpty { "none" },
+            animSpeed = json.optFloat("animSpeed", 1f),
+            animAmount = json.optFloat("animAmount", 1f)
         )
     }
 
@@ -232,6 +235,11 @@ object ClockFaceJsonMapper {
                 put("effectKind", effectKind)
                 put("effectDensity", effectDensity.toDouble())
                 put("effectSpeed", effectSpeed.toDouble())
+            }
+            if (animKind != "none") {
+                put("animKind", animKind)
+                put("animSpeed", animSpeed.toDouble())
+                put("animAmount", animAmount.toDouble())
             }
             if (type == FaceLayerType.CARD || type == FaceLayerType.GAUGE || type == FaceLayerType.IMAGE ||
                 type == FaceLayerType.MEDIA_ART || type == FaceLayerType.SPACER || type == FaceLayerType.WEATHER_EFFECT) {

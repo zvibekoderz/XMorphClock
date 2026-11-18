@@ -49,7 +49,10 @@ data class FaceLayer(
     val gaugeSweep: Float = 270f,
     val effectKind: String = "auto",
     val effectDensity: Float = 1f,
-    val effectSpeed: Float = 1f
+    val effectSpeed: Float = 1f,
+    val animKind: String = "none",
+    val animSpeed: Float = 1f,
+    val animAmount: Float = 1f
 ) {
     val isTime: Boolean
         get() = type in TIME_TYPES

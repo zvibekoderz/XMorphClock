@@ -117,6 +117,7 @@ class ClockFaceView(
 
     private fun refreshFace() {
         metrics.clear()
+        gaugeProgress.clear()
         invalidateFrames()
         texts.clear()
         updateTime()
@@ -208,6 +209,7 @@ class ClockFaceView(
         strokeCap = Paint.Cap.ROUND
     }
     private val badgeRect = RectF()
+    private val gaugeProgress = HashMap<String, Float>()
     private val extent = RectF()
     private val cardRect = RectF()
     private val cardPath = Path()
@@ -463,7 +465,7 @@ class ClockFaceView(
             val idleAlpha = idle?.value(now) ?: 1f
             if (idle != null && idleAlpha != idle.target) idleMoving = true
             val awakeAlpha = placement.alpha * layer.opacity
-            val alpha = (layer.sleepOpacity?.let { lerp(min(it, placement.alpha), awakeAlpha, sleepAwake) } ?: awakeAlpha) * hide * tileAlpha(layer) * idleAlpha
+            var alpha = (layer.sleepOpacity?.let { lerp(min(it, placement.alpha), awakeAlpha, sleepAwake) } ?: awakeAlpha) * hide * tileAlpha(layer) * idleAlpha
             val rotation = layer.sleepRotation?.let { lerp(it, placement.rotation, sleepAwake) } ?: placement.rotation
             val sleepScale = layer.sleepScale?.let { lerp(it, 1f, sleepAwake) } ?: 1f
             if (alpha <= 0f) {
@@ -496,6 +498,14 @@ class ClockFaceView(
                 canvas.concat(tiltMatrix)
             }
             if (sleepScale != 1f) canvas.scale(sleepScale, sleepScale, pivotX, pivotY)
+            val anim = animOf(layer, now)
+            if (anim.active) {
+                alpha *= anim.alpha
+                if (anim.scale != 1f) canvas.scale(anim.scale, anim.scale, pivotX, pivotY)
+                if (anim.rotation != 0f) canvas.rotate(anim.rotation, pivotX, pivotY)
+                if (anim.dx != 0f || anim.dy != 0f) canvas.translate(anim.dx, anim.dy)
+                animating = true
+            }
             canvas.scale(scale, scale)
             if (layer.isHand) {
                 drawHand(canvas, layer, color, alpha, weightOf(layer, placement.weight, awakeOf(order)))
@@ -534,7 +544,7 @@ class ClockFaceView(
                             }
                         }
                     }
-                    else -> drawGauge(canvas, layer, widthRatio, placement.capRatio, color, alpha, weightOf(layer, placement.weight, awake))
+                    else -> if (drawGauge(canvas, layer, widthRatio, placement.capRatio, color, alpha, weightOf(layer, placement.weight, awake))) animating = true
                 }
                 canvas.restore()
                 return
@@ -1220,8 +1230,23 @@ class ClockFaceView(
         rimPaint.shader = null
     }
 
-        private fun drawGauge(canvas: Canvas, layer: FaceLayer, widthRatio: Float, capRatio: Float, color: Int, alpha: Float, weight: Float) {
-        val progress = (FaceValues.progress(layer, data) ?: 0f).coerceIn(0f, 1f)
+        private fun drawGauge(canvas: Canvas, layer: FaceLayer, widthRatio: Float, capRatio: Float, color: Int, alpha: Float, weight: Float): Boolean {
+        val target = (FaceValues.progress(layer, data) ?: 0f).coerceIn(0f, 1f)
+        var moving = false
+        val progress = if (layer.animKind == "none") {
+            target
+        } else {
+            val current = gaugeProgress[layer.id] ?: target
+            if (abs(target - current) > 0.0005f) {
+                val eased = current + (target - current) * 0.14f
+                gaugeProgress[layer.id] = eased
+                moving = true
+                eased
+            } else {
+                gaugeProgress[layer.id] = target
+                target
+            }
+        }
         val width = widthRatio * BASE_SIZE
         val height = capRatio * BASE_SIZE
         val baseAlpha = Color.alpha(color) * alpha
@@ -1237,7 +1262,7 @@ class ClockFaceView(
                 canvas.drawLine(inset, y, inset + (width - inset * 2f) * progress, y, gaugePaint)
                 uninked(gaugePaint)
             }
-            return
+            return moving
         }
         val stroke = width * layer.strokeWidth * weight / layer.weight.coerceAtLeast(1)
         val inset = stroke / 2f
@@ -1250,6 +1275,7 @@ class ClockFaceView(
             canvas.drawArc(cardRect, layer.gaugeStart, layer.gaugeSweep * progress, false, gaugePaint)
             uninked(gaugePaint)
         }
+        return moving
     }
 
     private fun drawBadge(canvas: Canvas, layer: FaceLayer, widthRatio: Float, capRatio: Float, color: Int, alpha: Float, awake: Float) {
@@ -1548,6 +1574,42 @@ class ClockFaceView(
         shaderMatrix.postConcat(inverseMatrix)
         shader.setLocalMatrix(shaderMatrix)
         return shader
+    }
+
+    private data class LayerAnim(
+        val scale: Float,
+        val rotation: Float,
+        val dx: Float,
+        val dy: Float,
+        val alpha: Float,
+        val active: Boolean
+    )
+
+    /** Deterministic, time-based motion for a layer. Disabled in AOD. */
+    private fun animOf(layer: FaceLayer, now: Long): LayerAnim {
+        if (layer.animKind == "none" || aodProgress > 0.98f) {
+            return LayerAnim(1f, 0f, 0f, 0f, 1f, false)
+        }
+        val t = (now / 1000f) * layer.animSpeed.coerceIn(0f, 12f)
+        val amount = layer.animAmount.coerceIn(0f, 3f)
+        return when (layer.animKind) {
+            "breathe" -> {
+                val wave = 0.5f + 0.5f * sin(t * 1.7f)
+                LayerAnim(1f + 0.04f * wave * amount, 0f, 0f, 0f,
+                    1f - 0.16f * wave * amount.coerceAtMost(1f), true)
+            }
+            "glow" -> {
+                val wave = 0.5f + 0.5f * sin(t * 2.2f)
+                LayerAnim(1f, 0f, 0f, 0f, 1f - 0.38f * wave * amount.coerceAtMost(1f), true)
+            }
+            "float" -> LayerAnim(1f, 0f, 0f, sin(t * 1.1f) * 7f * amount, 1f, true)
+            "sway" -> LayerAnim(1f, sin(t * 0.9f) * 2.5f * amount,
+                sin(t * 0.9f) * 5f * amount, 0f, 1f, true)
+            "drift" -> LayerAnim(1f, 0f, sin(t * 0.7f) * 6f * amount,
+                cos(t * 0.9f) * 4f * amount, 1f, true)
+            "spin" -> LayerAnim(1f, (t * 18f) % 360f, 0f, 0f, 1f, true)
+            else -> LayerAnim(1f, 0f, 0f, 0f, 1f, false)
+        }
     }
 
     private fun awakeOf(order: Int): Float {

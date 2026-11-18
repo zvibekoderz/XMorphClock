@@ -62,7 +62,10 @@
       "height": 700,
       "color": "#FFFFFF",
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "float",
+      "animSpeed": 0.9,
+      "animAmount": 0.9
     },
     {
       "id": "wtemp",
@@ -74,7 +77,10 @@
       "height": 700,
       "color": "#FFFFFF",
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "glow",
+      "animSpeed": 0.8,
+      "animAmount": 0.3
     }
   ],
   "large": {

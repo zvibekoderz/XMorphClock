@@ -15,7 +15,10 @@
       "width": 100,
       "height": 700,
       "change": "FADE",
-      "sleepStyle": "HIDE"
+      "sleepStyle": "HIDE",
+      "animKind": "breathe",
+      "animSpeed": 0.7,
+      "animAmount": 0.22
     },
     {
       "id": "fx",
@@ -103,7 +106,10 @@
       "height": 700,
       "color": "#FFFFFF",
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "float",
+      "animSpeed": 0.95,
+      "animAmount": 0.9
     },
     {
       "id": "wtemp",
@@ -131,7 +137,10 @@
       "gaugeStart": 90,
       "gaugeSweep": 360,
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "sweep",
+      "animSpeed": 1.0,
+      "animAmount": 1.0
     },
     {
       "id": "blevel",
@@ -143,7 +152,10 @@
       "height": 700,
       "color": "#FFFFFF",
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "glow",
+      "animSpeed": 0.9,
+      "animAmount": 0.35
     },
     {
       "id": "sring",
@@ -159,7 +171,10 @@
       "gaugeStart": 90,
       "gaugeSweep": 360,
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "sweep",
+      "animSpeed": 1.0,
+      "animAmount": 1.0
     },
     {
       "id": "ssteps",
@@ -171,7 +186,10 @@
       "height": 700,
       "color": "#FFFFFF",
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "glow",
+      "animSpeed": 0.9,
+      "animAmount": 0.35
     }
   ],
   "large": {

@@ -17,7 +17,10 @@
       "gaugeStart": 90,
       "gaugeSweep": 360,
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "sweep",
+      "animSpeed": 1.0,
+      "animAmount": 1.0
     },
     {
       "id": "bicon",
@@ -29,7 +32,10 @@
       "height": 700,
       "color": "#FFFFFF",
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "float",
+      "animSpeed": 0.9,
+      "animAmount": 0.8
     },
     {
       "id": "level",
@@ -42,7 +48,10 @@
       "color": "#FFFFFF",
       "shadow": 0.45,
       "change": "FADE",
-      "sleepStyle": "THIN"
+      "sleepStyle": "THIN",
+      "animKind": "glow",
+      "animSpeed": 1.0,
+      "animAmount": 0.45
     }
   ],
   "large": {
