@@ -68,6 +68,8 @@ import com.drdisagree.xmorphclock.engine.render.RingKey
 import com.drdisagree.xmorphclock.engine.render.TextGlassRenderer
 import com.drdisagree.xmorphclock.engine.render.Placement
 import com.drdisagree.xmorphclock.engine.render.TextTokens
+import com.drdisagree.xmorphclock.engine.render.WeatherEffectKind
+import com.drdisagree.xmorphclock.engine.render.WeatherEffects
 import com.drdisagree.xmorphclock.engine.render.WordPhrases
 import com.drdisagree.xmorphclock.engine.render.linear
 import com.drdisagree.xmorphclock.engine.render.withRomanNumerals
@@ -210,6 +212,8 @@ class ClockFaceView(
     private val cardRect = RectF()
     private val cardPath = Path()
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val effectPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
     private val gaugePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -502,7 +506,8 @@ class ClockFaceView(
                 canvas.restore()
                 return
             }
-            if (layer.type == FaceLayerType.CARD || layer.type == FaceLayerType.GAUGE || layer.isImage) {
+            if (layer.type == FaceLayerType.CARD || layer.type == FaceLayerType.GAUGE || layer.isImage ||
+                layer.type == FaceLayerType.WEATHER_EFFECT) {
                 drawMatrix.setScale(scale, scale)
                 if (sleepScale != 1f) drawMatrix.postScale(sleepScale, sleepScale, pivotX, pivotY)
                 if (tilted) drawMatrix.postConcat(tiltMatrix)
@@ -514,6 +519,21 @@ class ClockFaceView(
                     FaceLayerType.CARD -> drawCard(canvas, layer, widthRatio, placement.capRatio, color, alpha, outlineOf(layer, awake), awake, placement.size)
                     FaceLayerType.IMAGE -> drawImage(canvas, layer, widthRatio, placement.capRatio, alpha)
                     FaceLayerType.MEDIA_ART -> if (drawArt(canvas, layer, widthRatio, placement.capRatio, color, alpha, now)) animating = true
+                    FaceLayerType.WEATHER_EFFECT -> {
+                        val awakeLevel = awakeOf(0)
+                        if (awakeLevel > 0.01f) {
+                            val (kind, level) = WeatherEffects.resolve(layer, data)
+                            if (kind != WeatherEffectKind.NONE) {
+                                WeatherEffects.draw(
+                                    canvas, effectPaint, kind, level,
+                                    widthRatio * BASE_SIZE, placement.capRatio * BASE_SIZE,
+                                    layer.radius, color, alpha * awakeLevel,
+                                    layer.effectSpeed, layer.effectDensity, now
+                                )
+                                animating = true
+                            }
+                        }
+                    }
                     else -> drawGauge(canvas, layer, widthRatio, placement.capRatio, color, alpha, weightOf(layer, placement.weight, awake))
                 }
                 canvas.restore()
@@ -1224,10 +1244,10 @@ class ClockFaceView(
         cardRect.set(inset, -height + inset, width - inset, -inset)
         gaugePaint.strokeWidth = stroke
         gaugePaint.color = track
-        canvas.drawArc(cardRect, GAUGE_START, GAUGE_SWEEP, false, gaugePaint)
+        canvas.drawArc(cardRect, layer.gaugeStart, layer.gaugeSweep, false, gaugePaint)
         if (progress > 0f) {
             inked(gaugePaint, color, baseAlpha.roundToInt())
-            canvas.drawArc(cardRect, GAUGE_START, GAUGE_SWEEP * progress, false, gaugePaint)
+            canvas.drawArc(cardRect, layer.gaugeStart, layer.gaugeSweep * progress, false, gaugePaint)
             uninked(gaugePaint)
         }
     }
@@ -1980,8 +2000,6 @@ class ClockFaceView(
         private const val MIN_ASPECT = 0.05f
         private const val ICON_CAP = 1f
         private const val GAUGE_TRACK = 0.28f
-        private const val GAUGE_START = 135f
-        private const val GAUGE_SWEEP = 270f
         private const val BAR_ASPECT = 1.5f
         private const val CARD_FALLBACK = 0.14f
         private const val FALLBACK_TINT = 0.7f

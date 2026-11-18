@@ -99,7 +99,12 @@ object ClockFaceJsonMapper {
             sleepStretch = if (json.has("sleepStretch")) json.optFloat("sleepStretch", 1f) else null,
             sleepStretchX = if (json.has("sleepStretchX")) json.optFloat("sleepStretchX", 1f) else null,
             activeColor = json.optString("activeColor").ifEmpty { null },
-            activeTint = if (json.has("activeTint")) json.optFloat("activeTint", 0f) else null
+            activeTint = if (json.has("activeTint")) json.optFloat("activeTint", 0f) else null,
+            gaugeStart = json.optFloat("gaugeStart", 135f),
+            gaugeSweep = json.optFloat("gaugeSweep", 270f),
+            effectKind = json.optString("effectKind", "auto").ifEmpty { "auto" },
+            effectDensity = json.optFloat("effectDensity", 1f),
+            effectSpeed = json.optFloat("effectSpeed", 1f)
         )
     }
 
@@ -219,7 +224,17 @@ object ClockFaceJsonMapper {
             sleepStretchX?.let { put("sleepStretchX", it.toDouble()) }
             activeColor?.let { put("activeColor", it) }
             activeTint?.let { put("activeTint", it.toDouble()) }
-            if (type == FaceLayerType.CARD || type == FaceLayerType.GAUGE || type == FaceLayerType.IMAGE || type == FaceLayerType.MEDIA_ART || type == FaceLayerType.SPACER) {
+            if (type == FaceLayerType.GAUGE) {
+                put("gaugeStart", gaugeStart.toDouble())
+                put("gaugeSweep", gaugeSweep.toDouble())
+            }
+            if (type == FaceLayerType.WEATHER_EFFECT) {
+                put("effectKind", effectKind)
+                put("effectDensity", effectDensity.toDouble())
+                put("effectSpeed", effectSpeed.toDouble())
+            }
+            if (type == FaceLayerType.CARD || type == FaceLayerType.GAUGE || type == FaceLayerType.IMAGE ||
+                type == FaceLayerType.MEDIA_ART || type == FaceLayerType.SPACER || type == FaceLayerType.WEATHER_EFFECT) {
                 put("aspect", (aspect.takeIf { it.isFinite() && it > 0f } ?: 1f).toDouble())
                 put("radius", radius.toDouble())
             }

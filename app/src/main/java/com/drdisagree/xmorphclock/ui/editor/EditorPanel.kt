@@ -523,6 +523,7 @@ private fun layerLabel(layer: FaceLayer): String = stringResource(
         FaceLayerType.IMAGE -> R.string.layer_image
         FaceLayerType.MEDIA_ART -> R.string.layer_media_art
         FaceLayerType.SPACER -> R.string.layer_spacer
+        FaceLayerType.WEATHER_EFFECT -> R.string.layer_weather_effect
     }
 )
 
@@ -1039,7 +1040,8 @@ private val FaceLayer.isSymbolLayer: Boolean
     get() = isIcon || font.startsWith(SYMBOL_FONT)
 
 private val FaceLayer.isShapeLayer: Boolean
-    get() = type == FaceLayerType.CARD || type == FaceLayerType.GAUGE || isImage || type == FaceLayerType.SPACER
+    get() = type == FaceLayerType.CARD || type == FaceLayerType.GAUGE || isImage ||
+        type == FaceLayerType.SPACER || type == FaceLayerType.WEATHER_EFFECT
 
 private val TEXT_SIZE_RANGE = 0.015f..0.8f
 private val SHADOW_RANGE = 0f..1f

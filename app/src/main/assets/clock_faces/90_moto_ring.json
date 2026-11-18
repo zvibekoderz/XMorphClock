@@ -1,0 +1,254 @@
+{
+  "name": "Moto Ring",
+  "category": "digital",
+  "span": 2,
+  "layers": [
+    {
+      "id": "ring",
+      "type": "GAUGE",
+      "format": "battery",
+      "color": "#FFFFFF",
+      "aspect": 1.0,
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "strokeWidth": 0.026,
+      "gaugeStart": 90,
+      "gaugeSweep": 360,
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "fx",
+      "type": "WEATHER_EFFECT",
+      "effectKind": "auto",
+      "color": "#FFFFFF",
+      "opacity": 0.65,
+      "aspect": 1.0,
+      "radius": 0.5,
+      "effectDensity": 1.0,
+      "effectSpeed": 0.55,
+      "change": "NONE",
+      "sleepStyle": "HIDE"
+    },
+    {
+      "id": "wicon",
+      "type": "WEATHER_ICON",
+      "font": "",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "wtemp",
+      "type": "WEATHER_TEMP",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "hours",
+      "type": "HOURS",
+      "font": "res:montserrat",
+      "weight": 300,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "ROLL",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "colon",
+      "type": "COLON",
+      "font": "res:montserrat",
+      "weight": 300,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "minutes",
+      "type": "MINUTES",
+      "font": "res:montserrat",
+      "weight": 300,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "ROLL",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "date",
+      "type": "DATE",
+      "format": "MMM d EEE",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 500,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "caps": true,
+      "tracking": 0.04,
+      "shadow": 0.45,
+      "sleepStyle": "NONE",
+      "change": "FADE"
+    }
+  ],
+  "large": {
+    "stack": {
+      "width": 0.44,
+      "height": 0.44,
+      "children": [
+        {
+          "layer": "ring",
+          "size": 0.44,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "fx",
+          "size": 0.44,
+          "anchor": "CENTER"
+        },
+        {
+          "column": {
+            "gap": 0.02,
+            "align": "CENTER",
+            "children": [
+              {
+                "row": {
+                  "gap": 0.008,
+                  "align": "CENTER",
+                  "children": [
+                    {
+                      "layer": "wicon",
+                      "size": 0.032
+                    },
+                    {
+                      "layer": "wtemp",
+                      "size": 0.028
+                    }
+                  ]
+                }
+              },
+              {
+                "row": {
+                  "gap": 0.004,
+                  "align": "CENTER",
+                  "children": [
+                    {
+                      "layer": "hours",
+                      "size": 0.075
+                    },
+                    {
+                      "layer": "colon",
+                      "size": 0.075
+                    },
+                    {
+                      "layer": "minutes",
+                      "size": 0.075
+                    }
+                  ]
+                }
+              },
+              {
+                "layer": "date",
+                "size": 0.022
+              }
+            ]
+          },
+          "anchor": "CENTER"
+        }
+      ]
+    },
+    "x": 0.5,
+    "anchor": "CENTER"
+  },
+  "small": {
+    "stack": {
+      "width": 0.2728,
+      "height": 0.2728,
+      "children": [
+        {
+          "layer": "ring",
+          "size": 0.2728,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "fx",
+          "size": 0.2728,
+          "anchor": "CENTER"
+        },
+        {
+          "column": {
+            "gap": 0.0124,
+            "align": "CENTER",
+            "children": [
+              {
+                "row": {
+                  "gap": 0.005,
+                  "align": "CENTER",
+                  "children": [
+                    {
+                      "layer": "wicon",
+                      "size": 0.0198
+                    },
+                    {
+                      "layer": "wtemp",
+                      "size": 0.0174
+                    }
+                  ]
+                }
+              },
+              {
+                "row": {
+                  "gap": 0.0025,
+                  "align": "CENTER",
+                  "children": [
+                    {
+                      "layer": "hours",
+                      "size": 0.0465
+                    },
+                    {
+                      "layer": "colon",
+                      "size": 0.0465
+                    },
+                    {
+                      "layer": "minutes",
+                      "size": 0.0465
+                    }
+                  ]
+                }
+              },
+              {
+                "layer": "date",
+                "size": 0.0136
+              }
+            ]
+          },
+          "anchor": "CENTER"
+        }
+      ]
+    },
+    "x": 0.5,
+    "anchor": "CENTER"
+  }
+}

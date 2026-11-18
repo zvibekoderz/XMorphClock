@@ -44,7 +44,12 @@ data class FaceLayer(
     val sleepStretch: Float? = null,
     val sleepStretchX: Float? = null,
     val activeColor: String? = null,
-    val activeTint: Float? = null
+    val activeTint: Float? = null,
+    val gaugeStart: Float = 135f,
+    val gaugeSweep: Float = 270f,
+    val effectKind: String = "auto",
+    val effectDensity: Float = 1f,
+    val effectSpeed: Float = 1f
 ) {
     val isTime: Boolean
         get() = type in TIME_TYPES
@@ -62,7 +67,8 @@ data class FaceLayer(
         get() = type == FaceLayerType.IMAGE || type == FaceLayerType.MEDIA_ART
 
     val isShape: Boolean
-        get() = isHand || type == FaceLayerType.CARD || type == FaceLayerType.GAUGE || isImage || type == FaceLayerType.SPACER
+        get() = isHand || type == FaceLayerType.CARD || type == FaceLayerType.GAUGE || isImage ||
+            type == FaceLayerType.SPACER || type == FaceLayerType.WEATHER_EFFECT
 }
 
 private val TIME_TYPES = setOf(
