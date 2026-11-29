@@ -37,7 +37,7 @@
       "id": "date",
       "type": "DATE",
       "format": "EEE, MMM d",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 500,
       "width": 100,
@@ -49,7 +49,7 @@
     {
       "id": "hours",
       "type": "HOURS",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 700,
       "sleepWeight": 250,
       "width": 100,
@@ -61,7 +61,7 @@
     {
       "id": "colon",
       "type": "COLON",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 700,
       "sleepWeight": 250,
       "width": 100,
@@ -73,7 +73,7 @@
     {
       "id": "minutes",
       "type": "MINUTES",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 700,
       "sleepWeight": 250,
       "width": 100,
@@ -100,7 +100,7 @@
     {
       "id": "wtemp",
       "type": "WEATHER_TEMP",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -115,7 +115,7 @@
     {
       "id": "wcond",
       "type": "WEATHER_CONDITION",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -147,7 +147,7 @@
             "children": [
               {
                 "layer": "date",
-                "size": 0.036
+                "size": 0.0324
               },
               {
                 "row": {
@@ -156,15 +156,15 @@
                   "children": [
                     {
                       "layer": "hours",
-                      "size": 0.17
+                      "size": 0.1615
                     },
                     {
                       "layer": "colon",
-                      "size": 0.17
+                      "size": 0.1615
                     },
                     {
                       "layer": "minutes",
-                      "size": 0.17
+                      "size": 0.1615
                     }
                   ]
                 }
@@ -180,11 +180,11 @@
                     },
                     {
                       "layer": "wtemp",
-                      "size": 0.034
+                      "size": 0.03196
                     },
                     {
                       "layer": "wcond",
-                      "size": 0.028
+                      "size": 0.02464
                     }
                   ]
                 }
@@ -222,7 +222,7 @@
             "children": [
               {
                 "layer": "date",
-                "size": 0.0223
+                "size": 0.02007
               },
               {
                 "row": {
@@ -231,15 +231,15 @@
                   "children": [
                     {
                       "layer": "hours",
-                      "size": 0.1054
+                      "size": 0.10013
                     },
                     {
                       "layer": "colon",
-                      "size": 0.1054
+                      "size": 0.10013
                     },
                     {
                       "layer": "minutes",
-                      "size": 0.1054
+                      "size": 0.10013
                     }
                   ]
                 }
@@ -255,11 +255,11 @@
                     },
                     {
                       "layer": "wtemp",
-                      "size": 0.0211
+                      "size": 0.01983
                     },
                     {
                       "layer": "wcond",
-                      "size": 0.0174
+                      "size": 0.01531
                     }
                   ]
                 }

@@ -243,11 +243,14 @@ private fun ElementSettings(
         if (layer.type == FaceLayerType.IMAGE && state.scope != EditScope.AOD) ImageSection(layer, viewModel)
         if (layer.type == FaceLayerType.DATE && state.scope != EditScope.AOD) FormatSection(layer, viewModel)
         if (layer.type == FaceLayerType.GAUGE && state.scope != EditScope.AOD) SourceSection(layer, viewModel)
+        if (layer.type == FaceLayerType.WEATHER_EFFECT && state.scope != EditScope.AOD) EffectSection(layer, viewModel)
+        if (layer.type == FaceLayerType.GAUGE && state.scope != EditScope.AOD) RingSection(layer, viewModel)
+        if (state.scope != EditScope.AOD && layer.type != FaceLayerType.SPACER) AnimationSection(layer, viewModel)
         if (state.scope != EditScope.AOD) IdleSection(listOf(layer), viewModel)
         if (layer.type in HOURLY_TYPES && state.scope != EditScope.AOD) HourSlotSection(layer, viewModel)
         if (layer.type == FaceLayerType.LYRIC_LINE && state.scope != EditScope.AOD) HighlightSection(layer, viewModel)
         if (layer.type == FaceLayerType.TILE && state.scope != EditScope.AOD) TileSection(layer, viewModel)
-        if ((layer.type == FaceLayerType.CARD || layer.isImage) && state.scope != EditScope.AOD) {
+        if ((layer.type == FaceLayerType.CARD || layer.isImage || layer.type == FaceLayerType.WEATHER_EFFECT) && state.scope != EditScope.AOD) {
             ShapeSection(layer, viewModel)
             AspectSection(layer, viewModel)
         }
@@ -372,6 +375,47 @@ private fun SourceSection(layer: FaceLayer, viewModel: EditorViewModel) {
 }
 
 @Composable
+private fun EffectSection(layer: FaceLayer, viewModel: EditorViewModel) {
+    EditorBlock(stringResource(R.string.label_weather_effect)) {
+        TileRow {
+            items(EffectKinds) { kind ->
+                TextTile(stringResource(effectLabel(kind)), layer.effectKind == kind, {
+                    viewModel.updateLayer(layer.id, "effect") { it.copy(effectKind = kind) }
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnimationSection(layer: FaceLayer, viewModel: EditorViewModel) {
+    val kinds = if (layer.type == FaceLayerType.GAUGE) AnimationKinds + "sweep" else AnimationKinds
+    EditorBlock(stringResource(R.string.label_animation)) {
+        TileRow {
+            items(kinds) { kind ->
+                TextTile(stringResource(animationLabel(kind)), layer.animKind == kind, {
+                    viewModel.updateLayer(layer.id, "anim") { it.copy(animKind = kind) }
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun RingSection(layer: FaceLayer, viewModel: EditorViewModel) {
+    EditorBlock(stringResource(R.string.label_ring_start), "${layer.gaugeStart.roundToInt()}°") {
+        RangeSlider(layer.gaugeStart, GAUGE_START_RANGE, { value ->
+            viewModel.updateLayer(layer.id, "gaugeStart") { it.copy(gaugeStart = value) }
+        })
+    }
+    EditorBlock(stringResource(R.string.label_ring_sweep), "${layer.gaugeSweep.roundToInt()}°") {
+        RangeSlider(layer.gaugeSweep, GAUGE_SWEEP_RANGE, { value ->
+            viewModel.updateLayer(layer.id, "gaugeSweep") { it.copy(gaugeSweep = value) }
+        })
+    }
+}
+
+@Composable
 private fun TileSection(layer: FaceLayer, viewModel: EditorViewModel) {
     EditorBlock(stringResource(R.string.layer_tile)) {
         TileRow {
@@ -397,6 +441,31 @@ private fun sourceLabel(source: GaugeSource): Int = when (source) {
     GaugeSource.WEATHER -> R.string.layer_weather_temp
     GaugeSource.HUMIDITY -> R.string.layer_weather_humidity
     GaugeSource.UV -> R.string.layer_uv
+}
+
+private val EffectKinds = listOf("auto", "rain", "snow", "wind", "fog", "storm", "none")
+
+private fun effectLabel(kind: String): Int = when (kind) {
+    "auto" -> R.string.effect_auto
+    "rain" -> R.string.effect_rain
+    "snow" -> R.string.effect_snow
+    "wind" -> R.string.effect_wind
+    "fog" -> R.string.effect_fog
+    "storm" -> R.string.effect_storm
+    else -> R.string.effect_none
+}
+
+private val AnimationKinds = listOf("none", "breathe", "glow", "float", "sway", "drift", "spin")
+
+private fun animationLabel(kind: String): Int = when (kind) {
+    "breathe" -> R.string.anim_breathe
+    "glow" -> R.string.anim_glow
+    "float" -> R.string.anim_float
+    "sway" -> R.string.anim_sway
+    "drift" -> R.string.anim_drift
+    "spin" -> R.string.anim_spin
+    "sweep" -> R.string.anim_sweep
+    else -> R.string.anim_none
 }
 
 
@@ -1074,6 +1143,7 @@ private fun sizeRange(layer: FaceLayer): ClosedFloatingPointRange<Float> = when 
     layer.isImage -> IMAGE_SIZE_RANGE
     layer.type == FaceLayerType.CARD -> CARD_SIZE_RANGE
     layer.type == FaceLayerType.GAUGE -> GAUGE_SIZE_RANGE
+    layer.type == FaceLayerType.WEATHER_EFFECT -> EFFECT_SIZE_RANGE
     layer.isTime || layer.isHand -> DIGIT_SIZE_RANGE
     else -> TEXT_SIZE_RANGE
 }
@@ -1090,6 +1160,9 @@ private val SHADOW_RANGE = 0f..1f
 private val CARD_SIZE_RANGE = 0.1f..1.2f
 private val IMAGE_SIZE_RANGE = 0.05f..1.2f
 private val GAUGE_SIZE_RANGE = 0.05f..1.2f
+private val EFFECT_SIZE_RANGE = 0.05f..1.2f
+private val GAUGE_START_RANGE = -180f..180f
+private val GAUGE_SWEEP_RANGE = 0f..360f
 private val SYMBOL_WEIGHT_RANGE = 100f..700f
 private val TEXT_WEIGHT_RANGE = 100f..1000f
 private const val SYMBOL_FONT = "res:symbols"

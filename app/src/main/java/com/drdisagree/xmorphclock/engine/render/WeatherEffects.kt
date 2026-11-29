@@ -2,6 +2,7 @@ package com.drdisagree.xmorphclock.engine.render
 
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -23,8 +24,15 @@ internal enum class WeatherEffectKind { NONE, RAIN, SNOW, WIND, FOG, STORM }
 internal object WeatherEffects {
 
     private const val TAU = 6.2831853f
+    private const val FIXED_LEVEL = 1f
+    private const val FALLBACK_LEVEL = 0.3f
     private val clipPath = Path()
     private val clipRect = RectF()
+    private val fogRect = RectF()
+    private val fogMatrix = Matrix()
+    private var fogGradient: LinearGradient? = null
+    private var fogGradientSpan = 0f
+    private var fogGradientColor = 0
 
     /** Resolve the effect to draw. "auto" follows the live weather condition. */
     fun resolve(layer: FaceLayer, data: FaceData): Pair<WeatherEffectKind, Float> {
@@ -40,28 +48,38 @@ internal object WeatherEffects {
                 "storm", "thunder", "thunderstorm" -> WeatherEffectKind.STORM
                 else -> WeatherEffectKind.NONE
             }
-            val level = data.weather?.let { intensity(it.conditionCode, it.wind, 1f) } ?: 0.85f
-            return fixed to level
+            if (fixed == WeatherEffectKind.NONE) return WeatherEffectKind.NONE to 0f
+            return fixed to FIXED_LEVEL
         }
 
-        val weather = data.weather ?: return WeatherEffectKind.NONE to 0f
+        // No weather snapshot yet: keep the widget alive with a very light drift instead of
+        // leaving a dead, empty box on the lock screen.
+        val weather = data.weather ?: return WeatherEffectKind.FOG to FALLBACK_LEVEL
         val code = weather.conditionCode
         val kind = when (code) {
-            3, 4, 37, 38, 39, 45, 47 -> WeatherEffectKind.STORM
-            5, 6, 7, 8, 9, 10, 11, 12, 17, 18, 35, 40 -> WeatherEffectKind.RAIN
-            13, 14, 15, 16, 41, 42, 43, 46 -> WeatherEffectKind.SNOW
+            // storm, thunderstorm
+            0, 1, 2, 3, 4, 37, 38, 39, 45, 47 -> WeatherEffectKind.STORM
+            // snow, snow showers, sleet, hail
+            5, 6, 7, 13, 14, 15, 16, 17, 18, 35, 41, 42, 43, 46 -> WeatherEffectKind.SNOW
+            // drizzle, freezing rain, rain, heavy rain, showers
+            8, 9, 10, 11, 12, 40 -> WeatherEffectKind.RAIN
             23, 24 -> WeatherEffectKind.WIND
             19, 20, 21, 22 -> WeatherEffectKind.FOG
             else -> WeatherEffectKind.NONE
         }
-        return kind to intensity(code, weather.wind, 1f)
+        return kind to intensity(code, weather.wind)
     }
 
-    private fun intensity(code: Int, wind: Int, fallback: Float): Float = when (code) {
-        12, 40, 3, 4, 37, 38, 39, 45, 47 -> 1.2f
-        8, 9, 5, 6, 7, 18, 19, 20, 21, 22 -> 0.6f
+    private fun intensity(code: Int, wind: Int): Float = when (code) {
+        0, 1, 2, 3, 4, 37, 38, 39, 45, 47 -> 1.2f
+        12, 40 -> 1.1f
+        11 -> 0.85f
+        8, 9, 10 -> 0.6f
+        5, 6, 7, 17, 18, 35 -> 0.7f
+        13, 14, 15, 16, 41, 42, 43, 46 -> 0.9f
+        19, 20, 21, 22 -> 0.6f
         23, 24 -> (wind / 20f).coerceIn(0.4f, 1.4f)
-        else -> if (fallback == 1f) 0.9f else fallback
+        else -> 0.9f
     }
 
     fun draw(
@@ -100,12 +118,13 @@ internal object WeatherEffects {
                 drawRain(canvas, paint, width, height, color, a, pace, amount, t, true, level)
                 drawFlash(canvas, paint, width, height, a, t)
             }
-            WeatherEffectKind.SNOW -> drawSnow(canvas, paint, width, height, color, a, pace, amount, t)
+            WeatherEffectKind.SNOW -> drawSnow(canvas, paint, width, height, color, a, pace, amount, t, level)
             WeatherEffectKind.WIND -> drawWind(canvas, paint, width, height, color, a, pace, amount, t)
-            WeatherEffectKind.FOG -> drawFog(canvas, paint, width, height, color, a, pace, t)
+            WeatherEffectKind.FOG -> drawFog(canvas, paint, width, height, color, a, pace, t, level)
             WeatherEffectKind.NONE -> Unit
         }
         paint.shader = null
+        paint.alpha = 255
         canvas.restore()
     }
 
@@ -141,9 +160,9 @@ internal object WeatherEffects {
 
     private fun drawSnow(
         canvas: Canvas, paint: Paint, width: Float, height: Float, color: Int,
-        alpha: Float, speed: Float, density: Float, t: Float
+        alpha: Float, speed: Float, density: Float, t: Float, level: Float
     ) {
-        val count = ((24f * density).roundToInt()).coerceIn(5, 90)
+        val count = ((24f * density * level.coerceAtLeast(0.5f)).roundToInt()).coerceIn(5, 90)
         paint.style = Paint.Style.FILL
         for (i in 0 until count) {
             val h1 = hash(i + 7)
@@ -184,28 +203,46 @@ internal object WeatherEffects {
 
     private fun drawFog(
         canvas: Canvas, paint: Paint, width: Float, height: Float, color: Int,
-        alpha: Float, speed: Float, t: Float
+        alpha: Float, speed: Float, t: Float, level: Float
     ) {
+        val span = width * 0.85f
+        val gradient = fogGradient(span, color)
         paint.style = Paint.Style.FILL
         for (i in 0 until 4) {
             val h = hash(i + 29)
             val phase = t * 0.07f * speed + h
             val progress = phase - floor(phase)
             val x = progress * (width * 1.7f) - width * 0.35f
-            val span = width * 0.85f
             val y = -height + (0.12f + h * 0.55f) * height
             val band = height * (0.16f + h * 0.1f)
-            val edge = rgba(color, alpha, 0f)
-            val mid = rgba(color, alpha, 0.16f + h * 0.1f)
-            paint.shader = LinearGradient(
-                x, 0f, x + span, 0f,
-                intArrayOf(edge, mid, mid, edge),
-                floatArrayOf(0f, 0.25f, 0.75f, 1f),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRect(RectF(x, y, x + span, y + band), paint)
-            paint.shader = null
+            fogMatrix.reset()
+            fogMatrix.setTranslate(x, 0f)
+            gradient.setLocalMatrix(fogMatrix)
+            paint.shader = gradient
+            paint.alpha = (alpha * level * (0.16f + h * 0.1f) * 255f).roundToInt().coerceIn(0, 255)
+            fogRect.set(x, y, x + span, y + band)
+            canvas.drawRect(fogRect, paint)
         }
+        paint.shader = null
+        paint.alpha = 255
+    }
+
+    /** Cached soft horizontal band; only its local matrix changes between frames. */
+    private fun fogGradient(span: Float, color: Int): LinearGradient {
+        val cached = fogGradient
+        if (cached != null && fogGradientSpan == span && fogGradientColor == color) return cached
+        val edge = ColorUtils.setAlphaComponent(color, 0)
+        val mid = ColorUtils.setAlphaComponent(color, 255)
+        val gradient = LinearGradient(
+            0f, 0f, span, 0f,
+            intArrayOf(edge, mid, mid, edge),
+            floatArrayOf(0f, 0.25f, 0.75f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        fogGradient = gradient
+        fogGradientSpan = span
+        fogGradientColor = color
+        return gradient
     }
 
     private fun drawFlash(canvas: Canvas, paint: Paint, width: Float, height: Float, alpha: Float, t: Float) {

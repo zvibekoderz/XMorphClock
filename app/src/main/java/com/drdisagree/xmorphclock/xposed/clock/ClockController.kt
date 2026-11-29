@@ -79,6 +79,7 @@ object ClockController {
         view.setAmbient(ClockSignals.isAmbient)
         view.setAodProgress(ClockSignals.aodProgress)
         view.setSleepProgress(ClockSignals.sleepProgress)
+        view.setAsleep(ClockSignals.isAsleep)
     }
 
     private fun snapLarge(target: Float) {

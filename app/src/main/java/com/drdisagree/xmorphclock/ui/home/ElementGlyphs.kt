@@ -49,4 +49,5 @@ internal fun elementGlyph(kind: ElementKind): String = when (kind) {
     ElementKind.EVENT_TIME -> "\uE878"
     ElementKind.EVENT_ICON -> "\uE878"
     ElementKind.SPACER -> "\uEA16"
+    ElementKind.WEATHER_EFFECT -> "\uF174"
 }

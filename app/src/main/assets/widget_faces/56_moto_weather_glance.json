@@ -51,7 +51,7 @@
     {
       "id": "wtemp",
       "type": "WEATHER_TEMP",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -66,7 +66,7 @@
     {
       "id": "wcond",
       "type": "WEATHER_CONDITION",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -102,11 +102,11 @@
               },
               {
                 "layer": "wtemp",
-                "size": 0.058
+                "size": 0.05452
               },
               {
                 "layer": "wcond",
-                "size": 0.03
+                "size": 0.0264
               }
             ]
           },
@@ -143,11 +143,11 @@
               },
               {
                 "layer": "wtemp",
-                "size": 0.036
+                "size": 0.03384
               },
               {
                 "layer": "wcond",
-                "size": 0.0186
+                "size": 0.01637
               }
             ]
           },

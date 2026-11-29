@@ -92,6 +92,22 @@ object ElementFactory {
         ElementKind.EVENT_TIME -> listOf(ElementSpec(label(FaceLayerType.EVENT_TIME), LABEL_SIZE))
         ElementKind.EVENT_ICON -> listOf(ElementSpec(icon(FaceLayerType.EVENT_ICON), ICON_SIZE))
         ElementKind.SPACER -> listOf(ElementSpec(FaceLayer(id = "", type = FaceLayerType.SPACER, aspect = SPACER_ASPECT, change = FaceChangeStyle.NONE), SPACER_SIZE))
+        ElementKind.WEATHER_EFFECT -> listOf(
+            ElementSpec(
+                FaceLayer(
+                    id = "",
+                    type = FaceLayerType.WEATHER_EFFECT,
+                    color = WHITE,
+                    aspect = 1f,
+                    radius = EFFECT_RADIUS,
+                    opacity = EFFECT_OPACITY,
+                    effectKind = "auto",
+                    change = FaceChangeStyle.NONE,
+                    sleepStyle = FaceSleepStyle.HIDE
+                ),
+                EFFECT_SIZE
+            )
+        )
     }
 
     fun image(image: FaceImage): List<ElementSpec> = listOf(
@@ -193,6 +209,9 @@ object ElementFactory {
     private const val SPACER_SIZE = 0.9f
     private const val SPACER_ASPECT = 15f
     private const val IMAGE_RADIUS = 0.12f
+    private const val EFFECT_SIZE = 0.4f
+    private const val EFFECT_RADIUS = 0.2f
+    private const val EFFECT_OPACITY = 0.6f
 
     private const val HOURLY_SLOT = "1"
 }

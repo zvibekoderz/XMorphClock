@@ -157,7 +157,7 @@
               },
               {
                 "row": {
-                  "gap": 0.007,
+                  "gap": 0.006,
                   "align": "CENTER",
                   "children": [
                     {
@@ -166,7 +166,7 @@
                     },
                     {
                       "layer": "colon",
-                      "size": 0.068
+                      "size": 0.056
                     },
                     {
                       "layer": "minutes",
@@ -226,7 +226,7 @@
               },
               {
                 "row": {
-                  "gap": 0.0043,
+                  "gap": 0.0037,
                   "align": "CENTER",
                   "children": [
                     {
@@ -235,7 +235,7 @@
                     },
                     {
                       "layer": "colon",
-                      "size": 0.0422
+                      "size": 0.0347
                     },
                     {
                       "layer": "minutes",

@@ -52,4 +52,5 @@ internal fun elementLabel(kind: ElementKind): Int = when (kind) {
     ElementKind.EVENT_TIME -> R.string.layer_event_time
     ElementKind.EVENT_ICON -> R.string.layer_event_icon
     ElementKind.SPACER -> R.string.layer_spacer
+    ElementKind.WEATHER_EFFECT -> R.string.layer_weather_effect
 }

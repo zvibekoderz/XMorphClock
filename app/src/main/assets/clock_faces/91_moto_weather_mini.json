@@ -51,7 +51,7 @@
     {
       "id": "wtemp",
       "type": "WEATHER_TEMP",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -66,7 +66,7 @@
     {
       "id": "wcond",
       "type": "WEATHER_CONDITION",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -79,7 +79,7 @@
       "id": "whighlow",
       "type": "WEATHER_HIGH_LOW",
       "format": "H:%s L:%s",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -120,18 +120,18 @@
                     },
                     {
                       "layer": "wtemp",
-                      "size": 0.072
+                      "size": 0.06768
                     }
                   ]
                 }
               },
               {
                 "layer": "wcond",
-                "size": 0.03
+                "size": 0.0264
               },
               {
                 "layer": "whighlow",
-                "size": 0.026
+                "size": 0.02418
               }
             ]
           },
@@ -173,18 +173,18 @@
                     },
                     {
                       "layer": "wtemp",
-                      "size": 0.0446
+                      "size": 0.04192
                     }
                   ]
                 }
               },
               {
                 "layer": "wcond",
-                "size": 0.0186
+                "size": 0.01637
               },
               {
                 "layer": "whighlow",
-                "size": 0.0161
+                "size": 0.01497
               }
             ]
           },

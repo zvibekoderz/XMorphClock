@@ -7,7 +7,7 @@
       "id": "date",
       "type": "DATE",
       "format": "EEE, MMM d",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 500,
       "width": 100,
@@ -19,7 +19,7 @@
     {
       "id": "hours",
       "type": "HOURS",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -31,7 +31,7 @@
     {
       "id": "colon",
       "type": "COLON",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -43,7 +43,7 @@
     {
       "id": "minutes",
       "type": "MINUTES",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -70,7 +70,7 @@
     {
       "id": "wtemp",
       "type": "WEATHER_TEMP",
-      "font": "res:google_sans_flex?opsz=144",
+      "font": "res:montserrat",
       "weight": 500,
       "sleepWeight": 250,
       "width": 100,
@@ -90,7 +90,7 @@
       "children": [
         {
           "layer": "date",
-          "size": 0.042
+          "size": 0.0378
         },
         {
           "row": {
@@ -99,15 +99,15 @@
             "children": [
               {
                 "layer": "hours",
-                "size": 0.2
+                "size": 0.19
               },
               {
                 "layer": "colon",
-                "size": 0.2
+                "size": 0.19
               },
               {
                 "layer": "minutes",
-                "size": 0.2
+                "size": 0.19
               }
             ]
           }
@@ -123,7 +123,7 @@
               },
               {
                 "layer": "wtemp",
-                "size": 0.032
+                "size": 0.03008
               }
             ]
           }
@@ -145,18 +145,18 @@
             "children": [
               {
                 "layer": "hours",
-                "size": 0.12
+                "size": 0.114
               },
               {
                 "layer": "minutes",
-                "size": 0.12
+                "size": 0.114
               }
             ]
           }
         },
         {
           "layer": "date",
-          "size": 0.024
+          "size": 0.0216
         },
         {
           "row": {
@@ -169,7 +169,7 @@
               },
               {
                 "layer": "wtemp",
-                "size": 0.02
+                "size": 0.0188
               }
             ]
           }

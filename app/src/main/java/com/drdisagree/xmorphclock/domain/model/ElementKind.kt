@@ -48,5 +48,6 @@ enum class ElementKind {
     EVENT_ICON,
     LYRICS,
     LYRICS_NEXT,
+    WEATHER_EFFECT,
     SPACER
 }

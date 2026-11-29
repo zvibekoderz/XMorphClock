@@ -243,6 +243,7 @@ class ClockFaceView(
         private set
 
     private var ambient = false
+    private var asleep = false
 
     private val paint = Paint(TEXT_FLAGS).apply { textSize = BASE_SIZE }
     private val outlinePaint = Paint(TEXT_FLAGS).apply {
@@ -405,6 +406,13 @@ class ClockFaceView(
 
     fun setAmbient(value: Boolean) {
         ambient = value
+    }
+
+    /** True while the clock is dozing; layer animations stop so the clock stays still and idle. */
+    fun setAsleep(value: Boolean) {
+        if (asleep == value) return
+        asleep = value
+        invalidate()
     }
 
     fun setAodProgress(progress: Float) {
@@ -634,7 +642,7 @@ class ClockFaceView(
                 canvas.concat(tiltMatrix)
             }
             if (sleepScale != 1f) canvas.scale(sleepScale, sleepScale, pivotX, pivotY)
-            val anim = animOf(layer, now)
+            val anim = animOf(layer, now, placement.size)
             if (anim.active) {
                 alpha *= anim.alpha
                 if (anim.scale != 1f) canvas.scale(anim.scale, anim.scale, pivotX, pivotY)
@@ -1910,40 +1918,66 @@ class ClockFaceView(
         invalidate()
     }
 
-    private data class LayerAnim(
-        val scale: Float,
-        val rotation: Float,
-        val dx: Float,
-        val dy: Float,
-        val alpha: Float,
-        val active: Boolean
-    )
+    private class LayerAnim {
+        var scale = 1f
+        var rotation = 0f
+        var dx = 0f
+        var dy = 0f
+        var alpha = 1f
+        var active = false
+    }
 
-    /** Deterministic, time-based motion for a layer. Disabled in AOD. */
-    private fun animOf(layer: FaceLayer, now: Long): LayerAnim {
-        if (layer.animKind == "none" || aodProgress > 0.98f) {
-            return LayerAnim(1f, 0f, 0f, 0f, 1f, false)
-        }
+    private val anim = LayerAnim()
+
+    /**
+     * Deterministic, time-based motion for a layer. Disabled in AOD and while the clock sleeps.
+     * Offsets are in device pixels and scale with the element, so a small icon and a large card
+     * both read clearly.
+     */
+    private fun animOf(layer: FaceLayer, now: Long, sizePx: Float): LayerAnim {
+        val out = anim
+        out.scale = 1f
+        out.rotation = 0f
+        out.dx = 0f
+        out.dy = 0f
+        out.alpha = 1f
+        out.active = false
+        if (layer.animKind == "none" || aodProgress > 0.98f || sleepProgress > 0.98f || asleep || ambient) return out
         val t = (now / 1000f) * layer.animSpeed.coerceIn(0f, 12f)
         val amount = layer.animAmount.coerceIn(0f, 3f)
-        return when (layer.animKind) {
+        val travel = (sizePx * 0.25f).coerceIn(6f, 16f)
+        when (layer.animKind) {
             "breathe" -> {
                 val wave = 0.5f + 0.5f * sin(t * 1.7f)
-                LayerAnim(1f + 0.04f * wave * amount, 0f, 0f, 0f,
-                    1f - 0.16f * wave * amount.coerceAtMost(1f), true)
+                out.scale = 1f + 0.04f * wave * amount
+                out.alpha = 1f - 0.16f * wave * amount.coerceAtMost(1f)
+                out.active = true
             }
             "glow" -> {
                 val wave = 0.5f + 0.5f * sin(t * 2.2f)
-                LayerAnim(1f, 0f, 0f, 0f, 1f - 0.38f * wave * amount.coerceAtMost(1f), true)
+                out.alpha = 1f - 0.38f * wave * amount.coerceAtMost(1f)
+                out.active = true
             }
-            "float" -> LayerAnim(1f, 0f, 0f, sin(t * 1.1f) * 7f * amount, 1f, true)
-            "sway" -> LayerAnim(1f, sin(t * 0.9f) * 2.5f * amount,
-                sin(t * 0.9f) * 5f * amount, 0f, 1f, true)
-            "drift" -> LayerAnim(1f, 0f, sin(t * 0.7f) * 6f * amount,
-                cos(t * 0.9f) * 4f * amount, 1f, true)
-            "spin" -> LayerAnim(1f, (t * 18f) % 360f, 0f, 0f, 1f, true)
-            else -> LayerAnim(1f, 0f, 0f, 0f, 1f, false)
+            "float" -> {
+                out.dy = sin(t * 1.1f) * travel * amount
+                out.active = true
+            }
+            "sway" -> {
+                out.rotation = sin(t * 0.9f) * 2.5f * amount
+                out.dx = sin(t * 0.9f) * travel * amount
+                out.active = true
+            }
+            "drift" -> {
+                out.dx = sin(t * 0.7f) * travel * amount
+                out.dy = cos(t * 0.9f) * travel * 0.7f * amount
+                out.active = true
+            }
+            "spin" -> {
+                out.rotation = (t * 18f) % 360f
+                out.active = true
+            }
         }
+        return out
     }
 
     private fun awakeOf(order: Int): Float {
