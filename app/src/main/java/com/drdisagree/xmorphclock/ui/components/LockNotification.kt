@@ -36,9 +36,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.drdisagree.xmorphclock.R
-import com.drdisagree.xmorphclock.ui.components.liquid.LiquidButton
 import com.drdisagree.xmorphclock.ui.theme.Negative
+import com.drdisagree.xmorphclock.ui.theme.NegativeDeep
 import com.drdisagree.xmorphclock.ui.theme.Positive
+import com.drdisagree.xmorphclock.ui.theme.PositiveDeep
 import com.drdisagree.xmorphclock.ui.theme.LocalPalette
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -88,10 +89,12 @@ fun LockNotification(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val positive = if (dark) Positive else PositiveDeep
+        val negative = if (dark) Negative else NegativeDeep
         val badge by animateColorAsState(
             when (ok) {
-                true -> Positive.copy(alpha = 0.22f)
-                false -> Negative.copy(alpha = 0.22f)
+                true -> positive.copy(alpha = if (dark) 0.22f else 0.14f)
+                false -> negative.copy(alpha = if (dark) 0.22f else 0.14f)
                 null -> content.copy(alpha = 0.12f)
             },
             tween(360),
@@ -111,8 +114,8 @@ fun LockNotification(
                         null -> R.drawable.ic_faces
                     },
                     tint = when (state) {
-                        true -> Positive
-                        false -> Negative
+                        true -> positive
+                        false -> negative
                         null -> content
                     },
                     size = 18.dp
@@ -143,7 +146,7 @@ fun LockNotification(
             enter = fadeIn(tween(260)) + scaleIn(tween(320), initialScale = 0.8f) + expandHorizontally(tween(320)),
             exit = fadeOut(tween(160)) + scaleOut(tween(240), targetScale = 0.8f) + shrinkHorizontally(tween(280))
         ) {
-            LiquidButton(onAction, surface, surfaceColor = if (dark) DarkButton else LightButton, height = 34.dp, horizontalPadding = 14.dp) {
+            AppButton(onAction, backdrop = surface, surfaceColor = if (dark) DarkButton else LightButton, height = 34.dp, horizontalPadding = 14.dp) {
                 Text(lastLabel.orEmpty(), style = MaterialTheme.typography.labelLarge, color = content)
             }
         }

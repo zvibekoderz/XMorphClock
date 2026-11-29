@@ -1,5 +1,13 @@
 package com.drdisagree.xmorphclock.di
 
+import com.drdisagree.xmorphclock.domain.usecase.PinLyricsVersionUseCase
+import com.drdisagree.xmorphclock.domain.usecase.SearchLyricsVersionsUseCase
+import com.drdisagree.xmorphclock.domain.usecase.SetLyricsTuningUseCase
+import com.drdisagree.xmorphclock.domain.usecase.ObserveNowPlayingLyricsUseCase
+import com.drdisagree.xmorphclock.domain.repository.LyricsRepository
+import com.drdisagree.xmorphclock.data.source.LyricsTuningStore
+import com.drdisagree.xmorphclock.data.source.LyricsStateSource
+import com.drdisagree.xmorphclock.data.repository.LyricsRepositoryImpl
 import android.content.Context
 import com.drdisagree.xmorphclock.data.repository.DepthProcessor
 import com.drdisagree.xmorphclock.data.repository.DepthRepositoryImpl
@@ -19,7 +27,6 @@ import com.drdisagree.xmorphclock.data.source.HookReportSource
 import com.drdisagree.xmorphclock.data.source.ImageStore
 import com.drdisagree.xmorphclock.data.source.LocalPrefsSource
 import com.drdisagree.xmorphclock.data.source.MyFacesSource
-import com.drdisagree.xmorphclock.data.source.PaletteStore
 import com.drdisagree.xmorphclock.data.source.PermissionGranter
 import com.drdisagree.xmorphclock.data.source.ReportFileSource
 import com.drdisagree.xmorphclock.data.source.WallpaperSource
@@ -91,36 +98,37 @@ import com.drdisagree.xmorphclock.domain.usecase.SaveReportUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SaveStylePresetUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SaveWeatherSettingsUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetBurnInProtectionUseCase
+import com.drdisagree.xmorphclock.domain.usecase.SetDynamicClockUseCase
+import com.drdisagree.xmorphclock.domain.usecase.SetLyricsOnlineUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetClockEnabledUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetDepthEnabledUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetDepthOpacityUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetDepthWidgetsFrontUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetOnboardingDoneUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetThemeModeUseCase
+import com.drdisagree.xmorphclock.domain.usecase.SetUiStyleUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetWeatherLocationUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SnapshotWidgetsUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SyncAppliedFaceUseCase
 import com.drdisagree.xmorphclock.domain.usecase.UngroupItemUseCase
 import com.drdisagree.xmorphclock.domain.usecase.UpdateCompositionUseCase
 import com.drdisagree.xmorphclock.domain.usecase.UpdateStylePresetUseCase
-import com.drdisagree.xmorphclock.engine.FaceColors
 import com.drdisagree.xmorphclock.engine.FaceFont
 import com.drdisagree.xmorphclock.engine.FaceImages
 
 class AppContainer(context: Context) {
 
-    private val paletteStore = PaletteStore(context)
-
     init {
         FaceImages.init { presetPreviews.load(it) ?: imageStore.load(it) }
         FaceFont.setUserFonts { fontStore.open(it) ?: previewFonts.open(it) }
-        FaceColors.setPalette(paletteStore.load())
     }
 
     private val myFaces = MyFacesSource(context)
     private val faceRepository: FaceRepository = FaceRepositoryImpl(context, FaceOverrideSource(context), myFaces)
     private val settingsRepository: SettingsRepository =
         SettingsRepositoryImpl(LocalPrefsSource(context), XposedServiceSource)
+    private val lyricsRepository: LyricsRepository =
+        LyricsRepositoryImpl(LyricsStateSource(context), LyricsTuningStore(context), XposedServiceSource)
     private val statusRepository: StatusRepository =
         StatusRepositoryImpl(XposedServiceSource, HookReportSource(context), ReportFileSource(context))
     private val wallpaperSource = WallpaperSource(context)
@@ -134,7 +142,7 @@ class AppContainer(context: Context) {
     private val subjectSegmenter = SubjectSegmenter(context)
     private val depthProcessor = DepthProcessor(depthStore, subjectSegmenter)
     private val wallpaperRepository: WallpaperRepository =
-        WallpaperRepositoryImpl(wallpaperSource, XposedServiceSource, paletteStore)
+        WallpaperRepositoryImpl(wallpaperSource, XposedServiceSource)
     private val depthRepository: DepthRepository = DepthRepositoryImpl(depthStore, depthProcessor, subjectSegmenter, wallpaperSource)
     private val presetTransferRepository: PresetTransferRepository =
         PresetTransferRepositoryImpl(PresetDocumentSource(context), myFaces, imageStore, presetPreviews, fontStore, previewFonts)
@@ -157,7 +165,7 @@ class AppContainer(context: Context) {
     val observeLiveWallpaper = ObserveLiveWallpaperUseCase(wallpaperRepository)
     val requestHookReport = RequestHookReportUseCase(statusRepository)
     val restartSystemUi = RestartSystemUiUseCase(statusRepository)
-    val saveReport = SaveReportUseCase(statusRepository)
+    val saveReport = SaveReportUseCase(statusRepository, depthRepository)
     private val applyComposition = ApplyCompositionUseCase(settingsRepository, faceRepository, faceDataRepository)
     val updateComposition = UpdateCompositionUseCase(settingsRepository, applyComposition)
     val syncAppliedFace = SyncAppliedFaceUseCase(applyComposition)
@@ -188,7 +196,14 @@ class AppContainer(context: Context) {
     val getFace = GetFaceUseCase(faceRepository)
     val setClockEnabled = SetClockEnabledUseCase(settingsRepository)
     val setBurnInProtection = SetBurnInProtectionUseCase(settingsRepository)
+    val setDynamicClock = SetDynamicClockUseCase(settingsRepository)
+    val setLyricsOnline = SetLyricsOnlineUseCase(settingsRepository)
+    val observeNowPlayingLyrics = ObserveNowPlayingLyricsUseCase(lyricsRepository)
+    val setLyricsTuning = SetLyricsTuningUseCase(lyricsRepository)
+    val searchLyricsVersions = SearchLyricsVersionsUseCase(lyricsRepository)
+    val pinLyricsVersion = PinLyricsVersionUseCase(lyricsRepository)
     val setThemeMode = SetThemeModeUseCase(settingsRepository)
+    val setUiStyle = SetUiStyleUseCase(settingsRepository)
     val setOnboardingDone = SetOnboardingDoneUseCase(settingsRepository)
     val exportPresets = ExportPresetsUseCase(presetTransferRepository)
     val readPresetFile = ReadPresetFileUseCase(presetTransferRepository)

@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Camera
 import android.graphics.BitmapShader
@@ -13,6 +14,9 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.ComposeShader
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -45,6 +49,7 @@ import com.drdisagree.xmorphclock.domain.model.FaceData
 import com.drdisagree.xmorphclock.domain.model.FaceGradient
 import com.drdisagree.xmorphclock.domain.model.FaceLayer
 import com.drdisagree.xmorphclock.domain.model.FaceLayerType
+import com.drdisagree.xmorphclock.domain.model.FaceOverflow
 import com.drdisagree.xmorphclock.domain.model.FaceNode
 import com.drdisagree.xmorphclock.domain.model.FaceTextEffect
 import com.drdisagree.xmorphclock.domain.model.FaceTile
@@ -61,6 +66,7 @@ import com.drdisagree.xmorphclock.engine.render.FaceValues
 import com.drdisagree.xmorphclock.engine.render.GlassRenderer
 import com.drdisagree.xmorphclock.engine.render.IdleFade
 import com.drdisagree.xmorphclock.engine.render.LayerMetrics
+import com.drdisagree.xmorphclock.engine.render.LyricText
 import com.drdisagree.xmorphclock.engine.render.Leaf
 import com.drdisagree.xmorphclock.engine.render.MetricsKey
 import com.drdisagree.xmorphclock.engine.render.OutlineKey
@@ -115,13 +121,73 @@ class ClockFaceView(
         instantFace = false
     }
 
+    private var tickSeconds = false
+
+    private val secondTick = Runnable {
+        updateTime()
+        scheduleSecond()
+    }
+
+    private fun scheduleSecond() {
+        removeCallbacks(secondTick)
+        if (!tickSeconds || !isAttachedToWindow || windowVisibility != VISIBLE || sleepProgress > 0f) return
+        postDelayed(secondTick, SECOND_MS - System.currentTimeMillis() % SECOND_MS)
+    }
+
+    private var lyricLayers = false
+    private var karaokeLayers = false
+    private var lyricIndex = Int.MIN_VALUE
+
+    private val lyricTick = Runnable {
+        val index = currentLyricIndex()
+        if (index != lyricIndex) {
+            lyricIndex = index
+            updateTime()
+        }
+        if (karaokeLayers) invalidate()
+        scheduleLyrics()
+    }
+
+    private fun syncLyricLayers() {
+        lyricLayers = face.layers.any { it.isLyric }
+        karaokeLayers = face.layers.any { it.type == FaceLayerType.LYRIC_LINE }
+    }
+
+    private fun currentLyricIndex(): Int =
+        data.lyrics?.indexAt(LyricText.position(data, SystemClock.elapsedRealtime())) ?: Int.MIN_VALUE
+
+    private fun scheduleLyrics() {
+        removeCallbacks(lyricTick)
+        if (!lyricLayers || !isAttachedToWindow || windowVisibility != VISIBLE || !isShown || sleepProgress > 0f) return
+        val lyrics = data.lyrics ?: return
+        val clock = data.lyricClock?.takeIf { it.playing } ?: return
+        if (karaokeLayers) {
+            postOnAnimation(lyricTick)
+            return
+        }
+        val position = clock.positionAt(SystemClock.elapsedRealtime())
+        val next = lyrics.nextStart(position) ?: return
+        postDelayed(lyricTick, ((next - position) / clock.speed).toLong().coerceIn(MIN_LYRIC_DELAY_MS, MAX_LYRIC_DELAY_MS))
+    }
+
     private fun refreshFace() {
+        tickSeconds = face.layers.any(TextTokens::usesSeconds)
+        scheduleSecond()
+        syncLyricLayers()
         metrics.clear()
         gaugeProgress.clear()
         invalidateFrames()
         texts.clear()
+        shownOffsets.clear()
+        shownSung.clear()
+        shownClipped.clear()
+        shownLefts.clear()
+        shownStartFade.clear()
+        shownEndFade.clear()
         updateTime()
         syncIdle()
+        lyricIndex = currentLyricIndex()
+        scheduleLyrics()
         requestLayout()
         invalidate()
     }
@@ -132,6 +198,8 @@ class ClockFaceView(
             field = value
             updateTime()
             syncIdle()
+            lyricIndex = currentLyricIndex()
+            scheduleLyrics()
         }
 
     var onTileTap: ((FaceTile) -> Unit)? = null
@@ -174,6 +242,8 @@ class ClockFaceView(
     var aodProgress = 0f
         private set
 
+    private var ambient = false
+
     private val paint = Paint(TEXT_FLAGS).apply { textSize = BASE_SIZE }
     private val outlinePaint = Paint(TEXT_FLAGS).apply {
         textSize = BASE_SIZE
@@ -181,6 +251,11 @@ class ClockFaceView(
         strokeJoin = Paint.Join.ROUND
     }
     private val measurePaint = Paint(TEXT_FLAGS).apply { textSize = BASE_SIZE }
+    private val karaokePaint = Paint(TEXT_FLAGS).apply { textSize = BASE_SIZE }
+    private val wrapPaint = Paint(TEXT_FLAGS).apply { textSize = BASE_SIZE }
+    private val wraps = HashMap<String, List<String>>()
+    private val marqueeStarts = HashMap<Int, Long>()
+    private val fadePaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
     private val fitPaint = Paint(TEXT_FLAGS).apply { textSize = BASE_SIZE }
     private val bounds = Rect()
     private val outlinePaths = HashMap<OutlineKey, Path>()
@@ -245,6 +320,12 @@ class ClockFaceView(
     private var glassBitmap: Bitmap? = null
     private var blendShader: BitmapShader? = null
     private var glassShader: BitmapShader? = null
+    private var backdropDim = 0f
+    private var backdropReveal = 1f
+    private var revealStart = 0L
+    private var backdropDimColor = Color.BLACK
+    private var dimmedGlass: ComposeShader? = null
+    private var dimmedBlend: ComposeShader? = null
     private var depthBitmap: Bitmap? = null
     private var depthOpacity = 0f
     private val depthPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -263,6 +344,12 @@ class ClockFaceView(
 
     private val texts = HashMap<Int, String>()
     private val previousTexts = HashMap<Int, String>()
+    private val shownOffsets = HashMap<Int, Float>()
+    private val shownSung = HashMap<Int, Float>()
+    private val shownClipped = HashSet<Int>()
+    private val shownLefts = HashMap<Int, Float>()
+    private val shownStartFade = HashMap<Int, Float>()
+    private val shownEndFade = HashMap<Int, Float>()
     private val changeStarts = HashMap<Int, LongArray>()
 
     private val metrics = HashMap<MetricsKey, LayerMetrics>()
@@ -288,6 +375,8 @@ class ClockFaceView(
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         FaceFont.init(fontContext)
         FaceFont.prewarm(face)
+        tickSeconds = face.layers.any(TextTokens::usesSeconds)
+        syncLyricLayers()
         updateTime()
         syncIdle()
     }
@@ -303,8 +392,19 @@ class ClockFaceView(
     fun setSleepProgress(progress: Float) {
         val value = progress.coerceIn(0f, 1f)
         if (value == sleepProgress) return
+        val waking = sleepProgress > 0f && value == 0f
+        val sleeping = sleepProgress == 0f && value > 0f
         sleepProgress = value
+        if (waking) updateTime()
+        if (waking || sleeping) {
+            scheduleSecond()
+            scheduleLyrics()
+        }
         invalidate()
+    }
+
+    fun setAmbient(value: Boolean) {
+        ambient = value
     }
 
     fun setAodProgress(progress: Float) {
@@ -362,15 +462,17 @@ class ClockFaceView(
                 else -> FaceValues.text(layer, data, dataPhrases).orEmpty().cased(layer.caps)
             }
             val old = texts[index]
-            texts[index] = fit(layer, text)
-            if (old == null || old == text) return@forEachIndexed
+            val fitted = fit(layer, text)
+            texts[index] = fitted
+            if (old == null || old == fitted) return@forEachIndexed
 
-            if (old.length != text.length || !layer.isTime) {
+            if (old.length != fitted.length || !layer.isTime) {
                 metrics.keys.removeAll { it.index == index }
                 invalidateFrames()
                 relayout = true
             }
-            if (isAttachedToWindow) startChange(index, old, text)
+            marqueeStarts.remove(index)
+            if (isAttachedToWindow) startChange(index, old, fitted)
         }
 
         if (relayout) requestLayout()
@@ -378,8 +480,25 @@ class ClockFaceView(
         describe(calendar)
     }
 
+    private var colorSignature = 0
+
+    private fun syncSystemColors() {
+        val signature = FaceColors.signature(context)
+        if (signature == colorSignature) return
+        colorSignature = signature
+        FaceColors.onSystemColorsChanged()
+        requestLayout()
+        invalidate()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        syncSystemColors()
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        syncSystemColors()
         ContextCompat.registerReceiver(
             context,
             timeReceiver,
@@ -391,9 +510,24 @@ class ClockFaceView(
             ContextCompat.RECEIVER_EXPORTED
         )
         updateTime()
+        scheduleSecond()
+        scheduleLyrics()
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        scheduleSecond()
+        scheduleLyrics()
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        scheduleLyrics()
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(secondTick)
+        removeCallbacks(lyricTick)
         try {
             context.unregisterReceiver(timeReceiver)
         } catch (_: IllegalArgumentException) {
@@ -453,6 +587,8 @@ class ClockFaceView(
         var animating = false
         var order = 0
         var idleMoving = false
+        backdropReveal = revealOf(now)
+        if (backdropReveal < 1f && revealStart > 0L) animating = true
 
         fun drawLayer(index: Int, layer: FaceLayer) {
             val text = texts[index] ?: return
@@ -601,7 +737,7 @@ class ClockFaceView(
                         drawChange(
                             canvas, old.toString(), char.toString(), center, change, layer, weight, axes,
                             alpha, outline, color, placement.size, Paint.Align.CENTER, advance,
-                            placement.capRatio * BASE_SIZE
+                            placement.capRatio * BASE_SIZE, awake
                         )
                     } else if (glassUnion) {
                         val typeface = FaceFont.typeface(fontOf(layer), weight.roundToInt(), axes.width, axes.height)
@@ -624,7 +760,7 @@ class ClockFaceView(
                 }
                 if (glassUnion && glassTypeface != null && !glassRun.isEmpty) {
                     val baseAlpha = Color.alpha(color) * glassAlpha
-                    val reveal = if (glassCount > 0) glassAwake / glassCount else 1f
+                    val reveal = (if (glassCount > 0) glassAwake / glassCount else 1f) * backdropReveal
                     if (reveal < 1f) {
                         glassFill.shader = null
                         inked(glassFill, color, (baseAlpha * (1f - glassOutline) * (1f - reveal)).roundToInt())
@@ -645,24 +781,109 @@ class ClockFaceView(
                 val weight = weightOf(layer, placement.weight, awake)
                 val outline = outlineOf(layer, awake)
                 val axes = axesOf(layer, placement, awake)
-                val start = starts?.firstOrNull() ?: 0L
+                val start = starts?.firstOrNull { it != 0L } ?: 0L
                 val change = if (start == 0L) 1f else ((now - start).toFloat() / CHANGE_DURATION)
                     .coerceIn(0f, 1f)
+                val changing = change < 1f && previous != null
+                if (changing) animating = true
+                paint.letterSpacing = placement.tracking
+                outlinePaint.letterSpacing = placement.tracking
+                val textColor = badgeTextColor(layer, color, awake)
+                val cap = layer.maxEms
+                val mode = layer.textOverflow
+                val full = widthRatio * BASE_SIZE
+                val scrolls = mode == FaceOverflow.MARQUEE || mode == FaceOverflow.FOLLOW
+                val clipped = cap != null && scrolls && (widthRatio > cap || (changing && index in shownClipped))
+                val viewport = if (clipped) cap * BASE_SIZE else null
+                val following = viewport != null && mode == FaceOverflow.FOLLOW && layer.type == FaceLayerType.LYRIC_LINE
+                val gap = MARQUEE_GAP * BASE_SIZE
+                val offset = when {
+                    viewport == null || changing -> 0f
+                    following -> lyricScroll(layer, text, full, viewport, weight, axes)
+                    else -> marqueeOffset(index, full + gap, now).also { if (sleepProgress == 0f) animating = true }
+                }
+                if (!changing) drawBadge(canvas, layer, viewport?.let { it / BASE_SIZE } ?: widthRatio, placement.capRatio, color, alpha, awake)
+                val viewportSave = if (viewport != null) canvas.saveLayer(0f, -LYRIC_TOP * BASE_SIZE, viewport, LYRIC_BOTTOM * BASE_SIZE, null) else -1
+                val lines = if (placement.lines > 1) wrappedLines(layer, text, placement) else null
+                val step = placement.capRatio * BASE_SIZE * (placement.lineHeight + WRAP_GAP)
+                val sung = if (layer.type == FaceLayerType.LYRIC_LINE && layer.karaoke) sungChars(text) else null
 
-                if (change < 1f && previous != null) {
-                    animating = true
-                    paint.letterSpacing = placement.tracking
-                    outlinePaint.letterSpacing = placement.tracking
-                    drawChange(
-                        canvas, previous, text, 0f, change, layer, weight, axes, alpha, outline,
-                        color, placement.size, Paint.Align.LEFT, widthRatio * BASE_SIZE,
-                        placement.capRatio * BASE_SIZE
+                val alignFactor = when (placement.align) {
+                    FaceAlign.START -> 0f
+                    FaceAlign.CENTER -> 0.5f
+                    FaceAlign.END -> 1f
+                }
+                fun lineShift(line: String): Float {
+                    if (alignFactor == 0f) return 0f
+                    karaokePaint.typeface = FaceFont.typeface(fontOf(layer), weight.roundToInt(), axes.width, axes.height)
+                    karaokePaint.letterSpacing = paint.letterSpacing
+                    return (full - karaokePaint.measureText(line)).coerceAtLeast(0f) * alignFactor
+                }
+
+                val leftShift = ((shownLefts[index] ?: placement.left) - placement.left) / (scale * placement.stretchX).coerceAtLeast(MIN_SCALE)
+                val oldShift = leftShift - (shownOffsets[index] ?: 0f)
+
+                fun paintText(dx: Float) = canvas.withTranslation(dx, 0f) {
+                    if (changing) {
+                        val old = previous.orEmpty()
+                        if (lines == null) {
+                            drawChange(
+                                this, old, text, 0f, change, layer, weight, axes, alpha, outline, color, placement.size, Paint.Align.LEFT, full,
+                                placement.capRatio * BASE_SIZE, awake, oldDx = oldShift, oldSung = shownSung[index], newSung = sung
+                            )
+                        } else {
+                            val oldLines = wrappedLines(layer, old, placement)
+                            repeat(maxOf(lines.size, oldLines.size)) { row ->
+                                val newLine = lines.getOrElse(row) { "" }
+                                withTranslation(lineShift(newLine), row * step) {
+                                    drawChange(this, oldLines.getOrElse(row) { "" }, newLine, 0f, change, layer, weight, axes, alpha, outline, color, placement.size, Paint.Align.LEFT, full, placement.capRatio * BASE_SIZE, awake)
+                                }
+                            }
+                        }
+                    } else if (lines == null) {
+                        if (sung == null) {
+                            drawText(this, text, 0f, 0f, layer, weight, axes, alpha, outline, textColor, placement.size, Paint.Align.LEFT, awake)
+                        } else {
+                            drawKaraoke(this, text, sung, layer, weight, axes, alpha, outline, textColor, placement.size, awake)
+                        }
+                    } else {
+                        var consumed = 0
+                        lines.forEachIndexed { row, line ->
+                            val at = text.indexOf(line, consumed).takeIf { it >= 0 } ?: consumed
+                            val local = sung?.let { (it - at).coerceIn(0f, line.length.toFloat()) }
+                            withTranslation(lineShift(line), row * step) {
+                                if (local == null) {
+                                    drawText(this, line, 0f, 0f, layer, weight, axes, alpha, outline, textColor, placement.size, Paint.Align.LEFT, awake)
+                                } else {
+                                    drawKaraoke(this, line, local, layer, weight, axes, alpha, outline, textColor, placement.size, awake)
+                                }
+                            }
+                            consumed = at + line.length
+                        }
+                    }
+                }
+
+                paintText(-offset)
+                if (viewport != null && !following && offset > 0f) paintText(full + gap - offset)
+                val startFade = if (offset > EDGE_EPSILON) 1f else 0f
+                val endFade = if (viewport != null && following && offset >= full - viewport - EDGE_EPSILON) 0f else 1f
+                val eased = if (changing) CHANGE_EASING.getInterpolation(change) else 1f
+                if (!changing) {
+                    shownStartFade[index] = startFade
+                    shownEndFade[index] = endFade
+                    shownOffsets[index] = offset
+                    shownLefts[index] = placement.left
+                    if (sung != null) shownSung[index] = sung else shownSung.remove(index)
+                    if (viewport != null) shownClipped += index else shownClipped -= index
+                }
+                if (viewport != null) {
+                    drawLyricFades(
+                        canvas,
+                        viewport,
+                        lerp(shownStartFade[index] ?: startFade, startFade, eased),
+                        lerp(shownEndFade[index] ?: endFade, endFade, eased)
                     )
-                } else {
-                    paint.letterSpacing = placement.tracking
-                    outlinePaint.letterSpacing = placement.tracking
-                    drawBadge(canvas, layer, widthRatio, placement.capRatio, color, alpha, awake)
-                    drawText(canvas, text, 0f, 0f, layer, weight, axes, alpha, outline, badgeTextColor(layer, color, awake), placement.size, Paint.Align.LEFT, awake)
+                    canvas.restoreToCount(viewportSave)
                 }
                 paint.letterSpacing = 0f
                 outlinePaint.letterSpacing = 0f
@@ -730,8 +951,73 @@ class ClockFaceView(
         hidden = to.hidden,
         tiltX = lerp(from.tiltX, to.tiltX, t),
         tiltY = lerp(from.tiltY, to.tiltY, t),
-        drop = lerp(from.drop, to.drop, t)
+        drop = lerp(from.drop, to.drop, t),
+        lines = if (t < EFFECT_SWITCH) from.lines else to.lines,
+        align = if (t < EFFECT_SWITCH) from.align else to.align
     )
+
+    private fun sungChars(text: String): Float? {
+        val now = SystemClock.elapsedRealtime()
+        val line = LyricText.line(FaceLayerType.LYRIC_LINE, data, now) ?: return null
+        val cut = text.endsWith(ELLIPSIS) && line.text.startsWith(text.removeSuffix(ELLIPSIS), ignoreCase = true)
+        if (!cut && !line.text.equals(text, ignoreCase = true)) return null
+        return LyricText.sung(line, LyricText.position(data, now)).coerceAtMost(text.length.toFloat())
+    }
+
+    private fun sungEdge(text: String, sung: Float, layer: FaceLayer, weight: Float, axes: Axes): Float {
+        karaokePaint.typeface = FaceFont.typeface(fontOf(layer), weight.roundToInt(), axes.width, axes.height)
+        karaokePaint.letterSpacing = paint.letterSpacing
+        val whole = sung.toInt().coerceIn(0, text.length)
+        var edge = karaokePaint.measureText(text, 0, whole)
+        if (whole < text.length) edge += karaokePaint.measureText(text, whole, whole + 1) * (sung - whole)
+        return edge
+    }
+
+    private fun lyricScroll(layer: FaceLayer, text: String, full: Float, viewport: Float, weight: Float, axes: Axes): Float {
+        if (layer.type != FaceLayerType.LYRIC_LINE) return 0f
+        val now = SystemClock.elapsedRealtime()
+        val line = LyricText.line(layer.type, data, now)?.takeIf { it.text.equals(text, ignoreCase = true) } ?: return 0f
+        val edge = sungEdge(text, LyricText.sung(line, LyricText.position(data, now)), layer, weight, axes)
+        return (edge - viewport * LYRIC_LEAD).coerceIn(0f, (full - viewport).coerceAtLeast(0f))
+    }
+
+    private fun drawLyricFades(canvas: Canvas, viewport: Float, start: Float, end: Float) {
+        val edge = minOf(LYRIC_FADE * BASE_SIZE, viewport / 4f)
+        val top = -LYRIC_TOP * BASE_SIZE
+        val bottom = LYRIC_BOTTOM * BASE_SIZE
+        if (start > 0f) {
+            fadePaint.shader = LinearGradient(0f, 0f, edge, 0f, fadeColor(start), Color.BLACK, Shader.TileMode.CLAMP)
+            canvas.drawRect(-FADE_BLEED * BASE_SIZE, top, edge, bottom, fadePaint)
+        }
+        if (end > 0f) {
+            fadePaint.shader = LinearGradient(viewport - edge, 0f, viewport, 0f, Color.BLACK, fadeColor(end), Shader.TileMode.CLAMP)
+            canvas.drawRect(viewport - edge, top, viewport + FADE_BLEED * BASE_SIZE, bottom, fadePaint)
+        }
+        fadePaint.shader = null
+    }
+
+    private fun fadeColor(strength: Float): Int = Color.argb(((1f - strength.coerceIn(0f, 1f)) * OPAQUE).roundToInt(), 0, 0, 0)
+
+    private fun drawKaraoke(
+        canvas: Canvas,
+        text: String,
+        sung: Float,
+        layer: FaceLayer,
+        weight: Float,
+        axes: Axes,
+        alpha: Float,
+        outline: Float,
+        color: Int,
+        size: Float,
+        awake: Float
+    ) {
+        val edge = sungEdge(text, sung, layer, weight, axes)
+        drawText(canvas, text, 0f, 0f, layer, weight, axes, alpha * UNSUNG_ALPHA, outline, color, size, Paint.Align.LEFT, awake)
+        if (edge <= 0f) return
+        canvas.withClip(-CLIP_EXTENT, -CLIP_EXTENT, edge, CLIP_EXTENT) {
+            drawText(this, text, 0f, 0f, layer, weight, axes, alpha, outline, color, size, Paint.Align.LEFT, awake)
+        }
+    }
 
     private fun drawChange(
         canvas: Canvas,
@@ -748,7 +1034,11 @@ class ClockFaceView(
         size: Float,
         align: Paint.Align,
         cellWidth: Float,
-        capHeight: Float
+        capHeight: Float,
+        awake: Float,
+        oldDx: Float = 0f,
+        oldSung: Float? = null,
+        newSung: Float? = null
     ) {
         val eased = CHANGE_EASING.getInterpolation(change)
         val thin = if (layer.sleepStyle.thin) layer.sleepWeight.toFloat() else weight
@@ -758,25 +1048,38 @@ class ClockFaceView(
         val centerX = if (align == Paint.Align.CENTER) x else x + cellWidth / 2f
         val centerY = -capHeight / 2f
 
-        fun draw(text: String, dy: Float, textWeight: Float, textAlpha: Float) =
-            drawText(canvas, text, x, dy, layer, textWeight, axes, textAlpha, outline, color, size, align)
+        fun draw(text: String, dy: Float, textWeight: Float, textAlpha: Float) {
+            if (newSung == null) {
+                drawText(canvas, text, x, dy, layer, textWeight, axes, textAlpha, outline, color, size, align, awake)
+            } else {
+                canvas.withTranslation(x, dy) { drawKaraoke(this, text, newSung, layer, textWeight, axes, textAlpha, outline, color, size, awake) }
+            }
+        }
+
+        fun drawOld(dy: Float, textWeight: Float, textAlpha: Float) {
+            if (oldSung == null) {
+                drawText(canvas, old, x + oldDx, dy, layer, textWeight, axes, textAlpha, outline, color, size, align, awake)
+            } else {
+                canvas.withTranslation(x + oldDx, dy) { drawKaraoke(this, old, oldSung, layer, textWeight, axes, textAlpha, outline, color, size, awake) }
+            }
+        }
 
         when (layer.change) {
             FaceChangeStyle.NONE -> draw(new, 0f, weight, alpha)
 
             FaceChangeStyle.FADE -> {
-                draw(old, 0f, weight, alpha * (1f - eased))
+                drawOld(0f, weight, alpha * (1f - eased))
                 draw(new, 0f, weight, alpha * eased)
             }
 
             FaceChangeStyle.WEIGHT -> {
-                draw(old, 0f, outWeight, alpha * (1f - eased))
+                drawOld(0f, outWeight, alpha * (1f - eased))
                 draw(new, 0f, inWeight, alpha * eased)
             }
 
             FaceChangeStyle.SLIDE_UP, FaceChangeStyle.SLIDE_DOWN -> {
                 val direction = if (layer.change == FaceChangeStyle.SLIDE_UP) 1f else -1f
-                draw(old, -direction * shift * eased, outWeight, alpha * (1f - eased))
+                drawOld(-direction * shift * eased, outWeight, alpha * (1f - eased))
                 draw(new, direction * shift * (1f - eased), inWeight, alpha * eased)
             }
 
@@ -788,7 +1091,7 @@ class ClockFaceView(
                     centerX + cellWidth / 2f,
                     capHeight * (ROLL_CLIP - 1f)
                 ) {
-                    draw(old, -travel * eased, weight, alpha)
+                    drawOld(-travel * eased, weight, alpha)
                     draw(new, travel * (1f - eased), weight, alpha)
                 }
             }
@@ -797,13 +1100,13 @@ class ClockFaceView(
                 val first = change < 0.5f
                 val half = if (first) 1f - eased * 2f else eased * 2f - 1f
                 canvas.withScale(1f, half.coerceIn(0f, 1f), centerX, centerY) {
-                    if (first) draw(old, 0f, weight, alpha) else draw(new, 0f, weight, alpha)
+                    if (first) drawOld(0f, weight, alpha) else draw(new, 0f, weight, alpha)
                 }
             }
 
             FaceChangeStyle.SCALE -> {
                 val shrink = 1f - eased * SCALE_DELTA
-                canvas.withScale(shrink, shrink, centerX, centerY) { draw(old, 0f, outWeight, alpha * (1f - eased)) }
+                canvas.withScale(shrink, shrink, centerX, centerY) { drawOld(0f, outWeight, alpha * (1f - eased)) }
                 val grow = 1f - (1f - eased) * SCALE_DELTA
                 canvas.withScale(grow, grow, centerX, centerY) { draw(new, 0f, inWeight, alpha * eased) }
             }
@@ -891,7 +1194,7 @@ class ClockFaceView(
                 }
 
                 FaceTextEffect.BLEND -> {
-                    val clear = awake
+                    val clear = awake * backdropReveal
                     if (clear < 1f) {
                         inked(paint, color, (baseAlpha * fill * (1f - clear)).roundToInt())
                         canvas.drawText(text, x, y, paint)
@@ -913,12 +1216,13 @@ class ClockFaceView(
                 }
 
                 FaceTextEffect.GLASS -> {
-                    if (awake < 1f) {
-                        inked(paint, color, (baseAlpha * fill * (1f - awake)).roundToInt())
+                    val clear = awake * backdropReveal
+                    if (clear < 1f) {
+                        inked(paint, color, (baseAlpha * fill * (1f - clear)).roundToInt())
                         canvas.drawText(text, x, y, paint)
                         uninked(paint)
                     }
-                    drawGlass(canvas, text, x, y, typeface, align, color, baseAlpha * fill * awake, tintOf(layer, FaceTextEffect.GLASS))
+                    drawGlass(canvas, text, x, y, typeface, align, color, baseAlpha * fill * clear, tintOf(layer, FaceTextEffect.GLASS))
                 }
             }
         }
@@ -987,7 +1291,7 @@ class ClockFaceView(
             val ink = drawingInk
             val pixels = drawMatrix.mapRadius(1f).takeIf { it > 0f } ?: 1f
             val unit = resources.displayMetrics.density / pixels
-            renderer.draw(canvas, path, key, shader, alpha.roundToInt(), color, if (ink == null) tint * TEXT_GLASS_TINT else 0f, TEXT_GLASS_RIM * unit, TEXT_GLASS_REFRACTION * unit, TEXT_GLASS_BLUR * unit)
+            renderer.draw(canvas, path, key, shader, alpha.roundToInt(), color, if (ink == null) tint * TEXT_GLASS_TINT else 0f, TEXT_GLASS_RIM * unit, TEXT_GLASS_REFRACTION * unit, TEXT_GLASS_BLUR * unit, 1f - backdropDim)
             if (ink != null) {
                 inked(glassFill, color, (alpha * tint).roundToInt())
                 canvas.drawPath(path, glassFill)
@@ -1181,13 +1485,13 @@ class ClockFaceView(
                     if (shader != null) {
                         glassFill.shader = shader
                         glassFill.colorFilter = blendFilter
-                        glassFill.color = ColorUtils.setAlphaComponent(Color.WHITE, (baseAlpha * fill).roundToInt())
+                        glassFill.color = ColorUtils.setAlphaComponent(Color.WHITE, (baseAlpha * fill * backdropReveal).roundToInt())
                         canvas.drawPath(cardPath, glassFill)
                         glassFill.colorFilter = null
                         glassFill.shader = null
                     }
                     val tint = tintOf(layer, FaceTextEffect.BLEND)
-                    if (shader == null) glassFill.color = cardFallback(color, tint, baseAlpha * fill) else inked(glassFill, color, (baseAlpha * fill * tint).roundToInt())
+                    if (shader == null) glassFill.color = cardFallback(color, tint, baseAlpha * fill) else inked(glassFill, color, (baseAlpha * fill * tint * backdropReveal).roundToInt())
                     canvas.drawPath(cardPath, glassFill)
                     uninked(glassFill)
                 }
@@ -1196,7 +1500,7 @@ class ClockFaceView(
                     drawCardFallback(canvas, color, tintOf(layer, FaceTextEffect.GLASS), baseAlpha * fill, height)
                 } else {
                     val key = "card|${width.roundToInt()}|${height.roundToInt()}|${corner.roundToInt()}"
-                    drawGlassPath(canvas, cardPath, key, color, baseAlpha * fill, tintOf(layer, FaceTextEffect.GLASS), false)
+                    drawGlassPath(canvas, cardPath, key, color, baseAlpha * fill * backdropReveal, tintOf(layer, FaceTextEffect.GLASS), false)
                 }
             }
         }
@@ -1351,6 +1655,8 @@ class ClockFaceView(
         blendBitmap = blurred?.blend
         glassBitmap = blurred?.glass
         blendShader = blendBitmap?.let { BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+        dimmedGlass = null
+        dimmedBlend = null
         glassShader = glassBitmap?.let { bitmap ->
             BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).linear()
         }
@@ -1573,7 +1879,35 @@ class ClockFaceView(
         if (!drawMatrix.invert(inverseMatrix)) return null
         shaderMatrix.postConcat(inverseMatrix)
         shader.setLocalMatrix(shaderMatrix)
-        return shader
+        if (backdropDim <= 0f) return shader
+        val cached = if (glass) dimmedGlass else dimmedBlend
+        if (cached != null) return cached
+        val overlay = ColorUtils.setAlphaComponent(backdropDimColor, (backdropDim * OPAQUE).roundToInt())
+        return ComposeShader(shader, LinearGradient(0f, 0f, 0f, 1f, overlay, overlay, Shader.TileMode.CLAMP), PorterDuff.Mode.SRC_OVER).also {
+            if (glass) dimmedGlass = it else dimmedBlend = it
+        }
+    }
+
+    private fun revealOf(now: Long): Float {
+        if (aodProgress > 0f && ambient) {
+            revealStart = REVEAL_PENDING
+            return 0f
+        }
+        if (revealStart == REVEAL_PENDING) revealStart = now
+        if (revealStart == 0L) return 1f
+        val raw = ((now - revealStart).toFloat() / BACKDROP_REVEAL_MS).coerceIn(0f, 1f)
+        if (raw >= 1f) revealStart = 0L
+        return REVEAL_EASING.getInterpolation(raw)
+    }
+
+    fun setBackdropDim(amount: Float, color: Int) {
+        val value = (amount * DIM_STEPS).roundToInt() / DIM_STEPS
+        if (value == backdropDim && color == backdropDimColor) return
+        backdropDim = value
+        backdropDimColor = color
+        dimmedGlass = null
+        dimmedBlend = null
+        invalidate()
     }
 
     private data class LayerAnim(
@@ -1696,7 +2030,7 @@ class ClockFaceView(
 
     private fun Placement.bottom(layer: FaceLayer?): Float {
         val descent = if (layer == null || layer.isTime || layer.isShape) DESCENT else TEXT_DESCENT
-        return top + size * (capRatio * stretch * lineHeight + descent)
+        return top + size * (capRatio * stretch * (lineHeight * lines + WRAP_GAP * (lines - 1)) + descent)
     }
 
     private fun boxBottom(root: FaceNode, width: Float): Float =
@@ -1707,7 +2041,7 @@ class ClockFaceView(
             .maxOfOrNull { (id, placement) -> placement.bottom(layerById(id)) } ?: 0f
 
     private fun Placement.withAlpha(value: Float): Placement = Placement(
-        left, top, size, value, rotation, capRatio, advances, widthAxis, heightAxis, tracking, weight, color, lineHeight, stretch, stretchX, effect, hidden, tiltX, tiltY, drop
+        left, top, size, value, rotation, capRatio, advances, widthAxis, heightAxis, tracking, weight, color, lineHeight, stretch, stretchX, effect, hidden, tiltX, tiltY, drop, lines, align
     )
 
     private fun fade(value: Float): Float {
@@ -1717,7 +2051,7 @@ class ClockFaceView(
 
     private fun Placement.hidden(): Placement = Placement(
         left, top, size, 0f, rotation, capRatio, advances, widthAxis, heightAxis, tracking, weight, color, lineHeight, stretch, stretchX, effect,
-        tiltX = tiltX, tiltY = tiltY, drop = drop
+        tiltX = tiltX, tiltY = tiltY, drop = drop, lines = lines, align = align
     )
 
     private fun frames(width: Float): Pair<Map<String, Placement>, Map<String, Placement>> {
@@ -1748,15 +2082,16 @@ class ClockFaceView(
             FaceAlign.CENTER -> anchor - box.width / 2f
             FaceAlign.END -> anchor - box.width
         }
-        place(root, left, root.placement.y * width, width, out)
+        place(root, left, root.placement.y * width, width, out, align = root.placement.anchor)
         return out
     }
 
-    private fun extentOf(id: String, placement: Placement, out: RectF) {
+    private fun extentOf(id: String, placement: Placement, out: RectF, tight: Boolean = false) {
         val layer = layerById(id)
         val stroke = layer?.let { if (it.stroke != null) it.strokeWidth else 0f } ?: 0f
         val badge = layer?.takeIf { it.badge != FaceBadge.NONE }
-        val pad = placement.size * (stroke + EDGE_SLACK + (badge?.let { (it.badgePadding * BADGE_PILL_SIDE) + BADGE_STROKE } ?: 0f))
+        val slack = if (tight && layer?.isShape == true) 0f else EDGE_SLACK
+        val pad = placement.size * (stroke + slack + (badge?.let { (it.badgePadding * BADGE_PILL_SIDE) + BADGE_STROKE } ?: 0f))
         val boxWidth = placement.advances.sum() * placement.stretchX * placement.size
         val boxHeight = placement.capRatio * placement.stretch * placement.size * placement.lineHeight
         val radians = Math.toRadians(placement.rotation.toDouble())
@@ -1804,14 +2139,14 @@ class ClockFaceView(
         matrix.postTranslate(pivotX, pivotY)
     }
 
-    fun contentBounds(out: RectF): Boolean {
+    fun contentBounds(out: RectF, tight: Boolean = false): Boolean {
         val width = width.toFloat()
         if (width <= 0f) return false
         var found = false
         face.layers.forEachIndexed { index, layer ->
             val placement = placement(index, width) ?: return@forEachIndexed
             if (placement.alpha <= 0f) return@forEachIndexed
-            extentOf(layer.id, placement, extent)
+            extentOf(layer.id, placement, extent, tight)
             if (found) out.union(extent) else out.set(extent)
             found = true
         }
@@ -1891,7 +2226,8 @@ class ClockFaceView(
         top: Float,
         width: Float,
         out: MutableMap<String, Placement>,
-        hidden: Boolean = false
+        hidden: Boolean = false,
+        align: FaceAlign = FaceAlign.START
     ) {
         val off = hidden || node.placement.hidden
         when (node) {
@@ -1918,7 +2254,9 @@ class ClockFaceView(
                     hidden = off,
                     tiltX = node.tiltX,
                     tiltY = node.tiltY,
-                    drop = metrics.drop
+                    drop = metrics.drop,
+                    lines = metrics.lines,
+                    align = align
                 )
             }
 
@@ -1940,8 +2278,9 @@ class ClockFaceView(
                 var y = top + box.offsetY
                 node.children.forEach { child ->
                     val childBox = measure(child, width)
-                    val x = left + box.offsetX + crossOffset((child as? LayerNode)?.align ?: node.align, base, childBox.width)
-                    place(child, x + child.placement.x * width, y + child.placement.y * width, width, out, off)
+                    val childAlign = (child as? LayerNode)?.align ?: node.align
+                    val x = left + box.offsetX + crossOffset(childAlign, base, childBox.width)
+                    place(child, x + child.placement.x * width, y + child.placement.y * width, width, out, off, childAlign)
                     y += childBox.height + node.gap * width
                 }
             }
@@ -1951,18 +2290,19 @@ class ClockFaceView(
                 val boxHeight = node.height?.let { it * width }
                 node.children.forEach { child ->
                     val box = measure(child, width)
-                    val x = when ((child as? LayerNode)?.align ?: child.placement.anchor) {
+                    val childAlign = (child as? LayerNode)?.align ?: child.placement.anchor
+                    val x = when (childAlign) {
                         FaceAlign.START -> 0f
                         FaceAlign.CENTER -> (boxWidth - box.width) / 2f
                         FaceAlign.END -> boxWidth - box.width
                     }
                     val y = boxHeight?.let { (it - (box.height - box.descent)) / 2f } ?: 0f
-                    place(child, left + x + child.placement.x * width, top + y + child.placement.y * width, width, out, off)
+                    place(child, left + x + child.placement.x * width, top + y + child.placement.y * width, width, out, off, childAlign)
                 }
             } else {
                 node.children.forEach { child ->
                     val box = measure(child, width)
-                    place(child, left + stackLeft(child, box, width), top + child.placement.y * width, width, out, off)
+                    place(child, left + stackLeft(child, box, width), top + child.placement.y * width, width, out, off, child.placement.anchor)
                 }
             }
         }
@@ -1978,12 +2318,18 @@ class ClockFaceView(
             node.tracking ?: layer.tracking,
             node.weight ?: layer.weight
         )
-        val size = node.size * width
+        val cap = layer.maxEms?.takeIf { !layer.isTime && !layer.isShape }
+        val mode = layer.textOverflow
+        val overflowing = cap != null && metrics.widthRatio > cap
+        val shrink = if (cap != null && overflowing && mode == FaceOverflow.SHRINK) cap / metrics.widthRatio else 1f
+        val size = node.size * width * shrink
         val lineHeight = node.lineHeight ?: layer.lineHeight
         val descent = if (layer.isTime || layer.isShape) 0f else size * TEXT_DESCENT
         val stretch = if (layer.isShape) 1f else node.stretch ?: 1f
         val stretchX = if (layer.isShape) 1f else node.stretchX ?: 1f
-        return Leaf(metrics, metrics.widthRatio * stretchX * size, metrics.capRatio * stretch * size * lineHeight + descent, size, descent)
+        val boxRatio = if (cap != null && overflowing && (mode == FaceOverflow.MARQUEE || mode == FaceOverflow.FOLLOW)) cap else metrics.widthRatio
+        val lines = metrics.lines
+        return Leaf(metrics, boxRatio * stretchX * size, metrics.capRatio * stretch * size * (lineHeight * lines + WRAP_GAP * (lines - 1)) + descent, size, descent)
     }
 
     private fun stackLeft(child: FaceNode, box: Box, width: Float): Float {
@@ -2008,7 +2354,7 @@ class ClockFaceView(
 
     private fun fit(layer: FaceLayer, text: String): String {
         val limit = layer.maxEms ?: return text
-        if (layer.isTime || layer.isIcon || layer.isShape || text.isEmpty()) return text
+        if (layer.isTime || layer.isIcon || layer.isShape || layer.textOverflow != FaceOverflow.ELLIPSIS || text.isEmpty()) return text
         fitPaint.typeface = FaceFont.typeface(fontOf(layer), layer.weight, layer.width, layer.height)
         fitPaint.letterSpacing = layer.tracking
         if (fitPaint.measureText(text) / BASE_SIZE <= limit) return text
@@ -2027,6 +2373,7 @@ class ClockFaceView(
             if (layer.isHand) return@getOrPut LayerMetrics(1f, floatArrayOf(1f), 1f)
             if (layer.isShape && !layer.isHand) return@getOrPut LayerMetrics(1f / layer.aspect.coerceAtLeast(MIN_ASPECT), floatArrayOf(1f), 1f)
             val text = texts[index].orEmpty()
+            var lines = 1
             measurePaint.typeface = FaceFont.typeface(fontOf(layer), weight, widthAxis, heightAxis)
             measurePaint.letterSpacing = 0f
             measurePaint.getTextBounds("0", 0, 1, bounds)
@@ -2043,16 +2390,75 @@ class ClockFaceView(
                     }
                     if (charIndex < text.lastIndex) glyph + tracking else glyph
                 }
+            } else if (layer.maxEms != null && layer.textOverflow == FaceOverflow.WRAP) {
+                val wrapped = wrapText(layer, text, weight, widthAxis, heightAxis, tracking)
+                lines = wrapped.size
+                measurePaint.letterSpacing = tracking
+                floatArrayOf(wrapped.maxOf { measurePaint.measureText(it) } / BASE_SIZE)
             } else {
                 measurePaint.letterSpacing = tracking
                 floatArrayOf(measurePaint.measureText(text) / BASE_SIZE)
             }
-            LayerMetrics(capRatio, advances, advances.sum(), drop)
+            LayerMetrics(capRatio, advances, advances.sum(), drop, lines)
         }
+
+    private fun wrapText(layer: FaceLayer, text: String, weight: Int, widthAxis: Int, heightAxis: Int, tracking: Float): List<String> {
+        val cap = layer.maxEms ?: return listOf(text)
+        val font = fontOf(layer)
+        val key = "$font|$weight|$widthAxis|$heightAxis|$tracking|$cap|$text"
+        wraps[key]?.let { return it }
+        wrapPaint.typeface = FaceFont.typeface(font, weight, widthAxis, heightAxis)
+        wrapPaint.letterSpacing = tracking
+        val limit = cap * BASE_SIZE
+        val lines = mutableListOf<String>()
+        var current = ""
+        text.split(' ').forEach { word ->
+            val candidate = if (current.isEmpty()) word else "$current $word"
+            if (current.isNotEmpty() && wrapPaint.measureText(candidate) > limit) {
+                lines += current
+                current = word
+            } else {
+                current = candidate
+            }
+        }
+        if (current.isNotEmpty() || lines.isEmpty()) lines += current
+        if (wraps.size > WRAP_CACHE) wraps.clear()
+        wraps[key] = lines
+        return lines
+    }
+
+    private fun wrappedLines(layer: FaceLayer, text: String, placement: Placement): List<String> =
+        wrapText(layer, text, placement.weight.roundToInt(), placement.widthAxis.roundToInt(), placement.heightAxis.roundToInt(), placement.tracking)
+
+    private fun marqueeOffset(index: Int, distance: Float, now: Long): Float {
+        if (sleepProgress > 0f) return 0f
+        val start = marqueeStarts.getOrPut(index) { now }
+        val speed = MARQUEE_SPEED * BASE_SIZE / MILLIS_PER_SECOND
+        val period = MARQUEE_PAUSE_MS + (distance / speed).toLong()
+        val elapsed = (now - start) % period
+        return if (elapsed < MARQUEE_PAUSE_MS) 0f else (elapsed - MARQUEE_PAUSE_MS) * speed
+    }
 
     private fun lerp(from: Float, to: Float, fraction: Float): Float = from + (to - from) * fraction
 
     companion object {
+        private const val SECOND_MS = 1000L
+        private const val MIN_LYRIC_DELAY_MS = 16L
+        private const val MAX_LYRIC_DELAY_MS = 30_000L
+        private const val UNSUNG_ALPHA = 0.4f
+        private const val CLIP_EXTENT = 100_000f
+        private const val LYRIC_TOP = 2f
+        private const val LYRIC_BOTTOM = 1f
+        private const val LYRIC_FADE = 1.6f
+        private const val FADE_BLEED = 0.1f
+        private const val LYRIC_LEAD = 0.6f
+        private const val EDGE_EPSILON = 0.5f
+        private const val WRAP_GAP = 0.35f
+        private const val WRAP_CACHE = 64
+        private const val MARQUEE_GAP = 1.6f
+        private const val MARQUEE_SPEED = 2.2f
+        private const val MARQUEE_PAUSE_MS = 1400L
+        private const val MILLIS_PER_SECOND = 1000f
         private const val SHADOW_MIN_RADIUS = 0.03f
         private const val SHADOW_RADIUS_RANGE = 0.07f
         private const val SHADOW_MAX_ALPHA = 0.85f
@@ -2066,6 +2472,10 @@ class ClockFaceView(
         private const val CARD_FALLBACK = 0.14f
         private const val FALLBACK_TINT = 0.7f
         private const val OPAQUE = 255f
+        private const val DIM_STEPS = 64f
+        private const val REVEAL_PENDING = -1L
+        private const val BACKDROP_REVEAL_MS = 450f
+        private val REVEAL_EASING = PathInterpolator(0.2f, 0f, 0f, 1f)
         private const val MONO_STEPS = 32f
         private const val DEPTH_FADE = 0.25f
         private const val RIM_WIDTH = 0.012f
@@ -2117,6 +2527,7 @@ class ClockFaceView(
         private const val WAKE_STAGGER = 0.06f
         private const val MAX_STAGGER_STEPS = 5f
         private const val CHANGE_DURATION = 650L
+        private const val MIN_SCALE = 0.0001f
         private const val CHANGE_STAGGER = 60L
         private const val CHANGE_SHIFT = 0.18f
         private const val ROLL_TRAVEL = 1.15f

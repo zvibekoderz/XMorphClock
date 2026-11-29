@@ -131,14 +131,19 @@ class WallpaperSource(private val context: Context) {
     }
 
     suspend fun measureView(): String? = withContext(Dispatchers.IO) {
-        val measured = measuredTransform() ?: return@withContext null
+        val candidates = measuredTransforms().ifEmpty { return@withContext null }
         val info = RootShell.read(INFO_COMMAND) { it.readBytes().decodeToString() }.orEmpty()
         val tag = Regex("<kwp\\b[^>]*>").find(info)?.value ?: Regex("<wp\\b[^>]*>").find(info)?.value ?: return@withContext null
-        saveLockTransform(idOf(tag), measured)
         val base = rectOf(tag, TOTAL_CROP) ?: rectOf(tag, CROP) ?: return@withContext null
         val sampleSize = sampleOf(tag) ?: 1f
         withScreen { screenWidth, screenHeight ->
-            viewOf(visibleRegion(base, sampleSize, measured, screenWidth, screenHeight, base), base)
+            val (measured, region) = candidates.firstNotNullOfOrNull { transform ->
+                visibleRegion(base, sampleSize, transform, screenWidth, screenHeight, base)
+                    .takeIf { plausible(it, base, screenWidth, screenHeight) }
+                    ?.let { transform to it }
+            } ?: return@withScreen null
+            saveLockTransform(idOf(tag), measured)
+            viewOf(region, base)
         }
     }
 
@@ -250,13 +255,15 @@ class WallpaperSource(private val context: Context) {
         }
     }
 
-    private suspend fun measuredTransform(): WallpaperTransform? {
+    private suspend fun measuredTransforms(): List<WallpaperTransform> {
         val dump = RootShell.read(TRANSFORM_COMMAND) { it.readBytes().decodeToString() }.orEmpty()
-        val blocks = dump.split(BLOCK_SEPARATOR).filter { it.contains(WALLPAPER_LAYER) && TRANSFORM.containsMatchIn(it) }
-        val layer = blocks.firstOrNull { !it.contains(INVISIBLE) } ?: blocks.firstOrNull() ?: return null
-        val match = TRANSFORM.find(layer) ?: return null
-        val (sx, sy, tx, ty) = match.destructured
-        return WallpaperTransform(sx.toFloat(), sy.toFloat(), tx.toFloat(), ty.toFloat())
+        val blocks = dump.split(BLOCK_SEPARATOR).filter { WALLPAPER_LAYER.containsMatchIn(it) && TRANSFORM.containsMatchIn(it) }
+        val ranked = blocks.sortedWith(compareBy({ !it.contains(WALLPAPER_FLAG) }, { it.contains(INVISIBLE) }))
+        return ranked.mapNotNull { layer ->
+            TRANSFORM.find(layer)?.destructured?.let { (sx, sy, tx, ty) ->
+                WallpaperTransform(sx.toFloat(), sy.toFloat(), tx.toFloat(), ty.toFloat())
+            }
+        }
     }
 
     private fun saveLockTransform(id: String, transform: WallpaperTransform) {
@@ -328,9 +335,10 @@ private const val MAX_SCALE = "config_wallpaperMaxScale"
 private const val DIMEN = "dimen"
 private const val ANDROID = "android"
 private const val MAX_SANE_SCALE = 2f
-private const val TRANSFORM_COMMAND = "dumpsys SurfaceFlinger 2>/dev/null | grep -A3 'Layer \\[.*WallpaperService-'"
+private const val TRANSFORM_COMMAND = "dumpsys SurfaceFlinger 2>/dev/null | grep -E -B4 -A3 'IS_WALLPAPER|WallpaperService-|wallpapers\\.ImageWallpaper#'"
 private const val BLOCK_SEPARATOR = "Layer ["
-private const val WALLPAPER_LAYER = "WallpaperService-"
+private const val WALLPAPER_FLAG = "IS_WALLPAPER"
+private val WALLPAPER_LAYER = Regex("IS_WALLPAPER|WallpaperService-|wallpapers\\.ImageWallpaper#")
 private const val INVISIBLE = "invisible reason"
 private const val LOCK_TRANSFORM_FILE = "lock_wallpaper_transform"
 private const val TRANSFORM_PARTS = 4

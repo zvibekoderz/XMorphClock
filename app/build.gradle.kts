@@ -11,15 +11,17 @@ plugins {
 android {
     namespace = "com.drdisagree.xmorphclock"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
         applicationId = "com.drdisagree.xmorphclock"
         minSdk = 31
         targetSdk = 37
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 8
+        versionName = "1.0.7"
     }
 
     val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -47,6 +49,9 @@ android {
         release {
             optimization {
                 enable = true
+                keepRules {
+                    files.add(file("proguard-rules.pro"))
+                }
             }
             signingConfig = releaseSigning
         }
@@ -113,13 +118,14 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.lyricon.subscriber)
+    implementation(libs.superlyric.api)
     implementation(libs.kyant.backdrop)
     implementation(libs.kyant.shapes)
     implementation(libs.libxposed.service)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.health.connect)
     implementation(libs.mlkit.subject.segmentation)
-    implementation(libs.google.material)
     compileOnly(libs.libxposed.api)
     testImplementation(libs.junit)
     testImplementation(libs.json)

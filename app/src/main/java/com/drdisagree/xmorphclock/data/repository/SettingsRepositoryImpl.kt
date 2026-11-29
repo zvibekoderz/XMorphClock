@@ -8,6 +8,7 @@ import com.drdisagree.xmorphclock.domain.model.ClockFace
 import com.drdisagree.xmorphclock.domain.model.ClockSettings
 import com.drdisagree.xmorphclock.domain.model.Composition
 import com.drdisagree.xmorphclock.domain.model.ThemeMode
+import com.drdisagree.xmorphclock.domain.model.UiStyle
 import com.drdisagree.xmorphclock.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -50,8 +51,22 @@ class SettingsRepositoryImpl(
         remote.edit { it.putBoolean(PrefKeys.BURN_IN, enabled) }
     }
 
+    override suspend fun setDynamicClock(enabled: Boolean) = withContext(Dispatchers.IO) {
+        local.setDynamicClock(enabled)
+        remote.edit { it.putBoolean(PrefKeys.DYNAMIC_CLOCK, enabled) }
+    }
+
+    override suspend fun setLyricsOnline(enabled: Boolean) = withContext(Dispatchers.IO) {
+        local.setLyricsOnline(enabled)
+        remote.edit { it.putBoolean(PrefKeys.LYRICS_ONLINE, enabled) }
+    }
+
     override suspend fun setThemeMode(mode: ThemeMode) = withContext(Dispatchers.IO) {
         local.setThemeMode(mode)
+    }
+
+    override suspend fun setUiStyle(style: UiStyle) = withContext(Dispatchers.IO) {
+        local.setUiStyle(style)
     }
 
     override suspend fun setOnboardingDone(done: Boolean) = withContext(Dispatchers.IO) {
@@ -64,6 +79,8 @@ class SettingsRepositoryImpl(
             it.putInt(PrefKeys.FACE_STYLE, settings.faceStyle)
             local.faceJson?.let { json -> it.putString(PrefKeys.FACE_JSON, json) }
             it.putBoolean(PrefKeys.BURN_IN, settings.burnInProtection)
+            it.putBoolean(PrefKeys.DYNAMIC_CLOCK, settings.dynamicClock)
+            it.putBoolean(PrefKeys.LYRICS_ONLINE, settings.lyricsOnline)
         }
     }
 }
