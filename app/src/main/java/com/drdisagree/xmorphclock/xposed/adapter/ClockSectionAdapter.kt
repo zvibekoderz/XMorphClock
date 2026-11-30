@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import com.drdisagree.xmorphclock.xposed.clock.ClockDiagnostics
 import com.drdisagree.xmorphclock.xposed.clock.ClockHost
 import com.drdisagree.xmorphclock.xposed.clock.DepthLayer
 import com.drdisagree.xmorphclock.xposed.hook.HookEnv
@@ -119,6 +120,7 @@ class ClockSectionAdapter : ClockAdapter {
             val index = parent.indexOfChild(main)
             val params = main.layoutParams
             val slot = slotFor(host, parent, large)
+            if (slot.parent == null) ClockDiagnostics.log(slot, "view-created")
             if (main.id != View.NO_ID) clockIds[slotIndex(large)] = main.id
             (slot.parent as? ViewGroup)?.removeView(slot)
             slot.id = main.id

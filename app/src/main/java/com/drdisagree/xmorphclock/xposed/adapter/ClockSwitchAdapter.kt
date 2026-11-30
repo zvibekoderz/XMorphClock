@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import android.widget.RelativeLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import com.drdisagree.xmorphclock.xposed.clock.ClockDiagnostics
 import com.drdisagree.xmorphclock.xposed.clock.ClockHost
 import com.drdisagree.xmorphclock.xposed.clock.DepthLayer
 import com.drdisagree.xmorphclock.xposed.hook.fieldValue
@@ -110,6 +111,7 @@ class ClockSwitchAdapter : ClockAdapter {
         if (slot.parent === small) return false
         (slot.parent as? ViewGroup)?.removeView(slot)
         small.addView(slot, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
+        ClockDiagnostics.log(slot, "switch-slot")
         HookReporter.count("switchSlot")
         return true
     }

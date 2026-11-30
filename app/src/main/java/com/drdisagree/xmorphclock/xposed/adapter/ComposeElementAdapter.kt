@@ -1,9 +1,10 @@
 package com.drdisagree.xmorphclock.xposed.adapter
 
+import com.drdisagree.xmorphclock.domain.model.ClockSizing
+import com.drdisagree.xmorphclock.xposed.clock.ClockDiagnostics
 import com.drdisagree.xmorphclock.xposed.clock.ClockHost
 import com.drdisagree.xmorphclock.xposed.clock.DepthLayer
 import com.drdisagree.xmorphclock.xposed.clock.DepthOverlay
-import com.drdisagree.xmorphclock.xposed.clock.LargeSlotSpan
 import com.drdisagree.xmorphclock.xposed.compose.ComposeToolkit
 import com.drdisagree.xmorphclock.xposed.compose.ComposeViewHost
 import com.drdisagree.xmorphclock.xposed.hook.HookEnv
@@ -62,13 +63,25 @@ class ComposeElementAdapter : ClockAdapter {
             }
             HookReporter.count(if (large) "composeLarge" else "composeSmall")
             val stock = chain.args.getOrNull(modifierIndex)
-            val modifier = if (large || ModulePrefs.isDynamicClock) {
-                stock
-            } else {
-                ComposeViewHost.spanModifier { LargeSlotSpan.current() }?.let { ComposeViewHost.chain(stock, it) } ?: stock
+            // Always constrain the injected view to the frame the faces are authored for.
+            // The stock region modifier is fillMaxSize(), which would measure the clock
+            // against the whole keyguard root and draw it oversized into a corner.
+            val frame = ComposeViewHost.clockFrameModifier {
+                val (rw, rh) = DepthOverlay.windowSize
+                val metrics = android.content.res.Resources.getSystem().displayMetrics
+                val w = rw.takeIf { it > 0 } ?: metrics.widthPixels
+                val h = rh.takeIf { it > 0 } ?: metrics.heightPixels
+                val f = ClockSizing.frame(w, h, large || ModulePrefs.isDynamicClock)
+                Triple((f.left * w).toInt(), (f.top * h).toInt(), (f.width * w).toInt())
             }
+            val modifier = frame?.let { ComposeViewHost.chain(stock, it) } ?: stock
             ComposeViewHost.emitInGroup(composer, GROUP_KEY, modifier) { context ->
-                host.createSlot(context, large)
+                host.createSlot(context, large).also { slot ->
+                    slot.addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+                        override fun onViewAttachedToWindow(v: android.view.View) = ClockDiagnostics.log(v, "compose")
+                        override fun onViewDetachedFromWindow(v: android.view.View) = Unit
+                    })
+                }
             }
             ComposeViewHost.windowFillModifier { DepthOverlay.windowSize }?.let { fill ->
                 ComposeViewHost.emitInGroup(composer, DEPTH_GROUP_KEY, fill) { context -> DepthLayer(context) }

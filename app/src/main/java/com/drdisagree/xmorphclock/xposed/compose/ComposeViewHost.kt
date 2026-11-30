@@ -101,6 +101,34 @@ object ComposeViewHost {
         null
     }
 
+    /**
+     * Measures the injected clock at the frame the faces are authored for and places it
+     * at that frame's origin. Without this a region-level AndroidView inherits the
+     * scene's fillMaxSize modifier, so the ClockFaceView is measured against the whole
+     * keyguard and every face renders oversized and clipped into a corner.
+     */
+    fun clockFrameModifier(frame: () -> Triple<Int, Int, Int>): Any? = try {
+        val constraintsMethod = constraints ?: throw IllegalStateException()
+        val measureMethod = measure ?: throw IllegalStateException()
+        val layoutMethod = layoutResult ?: throw IllegalStateException()
+        val placeMethod = place ?: throw IllegalStateException()
+        val heightMethod = placeableHeight ?: throw IllegalStateException()
+        val block = ComposeToolkit.function3("XMorphClockFrame") { scope, measurable, _ ->
+            val (left, top, width) = frame()
+            val w = width.coerceAtLeast(1)
+            val placeable = measureMethod.invoke(measurable, constraintsMethod.invoke(null, w, w, 0, UNBOUNDED))
+            val height = (heightMethod.invoke(placeable) as? Int ?: 0).coerceAtLeast(0)
+            val placement = ComposeToolkit.function1("XMorphClockFramePlacement") { placementScope ->
+                val (x, y) = runCatching { positionInRoot(placementScope) }.getOrDefault(0 to 0)
+                placeMethod.invoke(placementScope, placeable, left - x, top - y, 0f)
+            }
+            layoutMethod.invoke(scope, 0, height, emptyMap<Any, Any>(), placement)
+        }
+        if (block == null) null else layoutModifier?.invoke(null, ComposeToolkit.emptyModifier, block)
+    } catch (_: Throwable) {
+        null
+    }
+
     fun spanModifier(span: () -> Pair<Int, Int>): Any? = try {
         val constraintsMethod = constraints ?: throw IllegalStateException()
         val measureMethod = measure ?: throw IllegalStateException()

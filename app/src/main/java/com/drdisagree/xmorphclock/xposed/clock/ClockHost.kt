@@ -118,6 +118,7 @@ class ClockHost {
             ClockController.attach(view)
             backdrop = WallpaperBackdrop(context).also { it.attach(view) }
             HookReporter.clockFace(face.name)
+            ClockDiagnostics.register(view)
         }
     }
 

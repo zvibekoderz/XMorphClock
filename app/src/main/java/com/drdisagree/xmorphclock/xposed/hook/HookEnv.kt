@@ -34,6 +34,11 @@ object HookEnv {
         return cached as? Class<*>
     }
 
+    /** Short diagnostic tag requested for on-device logcat collection. */
+    fun debug(message: String) {
+        module.log(Log.INFO, "XMorph", message)
+    }
+
     fun log(message: String, throwable: Throwable? = null) {
         val priority = if (throwable == null) Log.INFO else Log.ERROR
         if (throwable == null) {

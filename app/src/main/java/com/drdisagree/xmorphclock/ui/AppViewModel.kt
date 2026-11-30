@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.drdisagree.xmorphclock.domain.model.ClockGeometry
+import com.drdisagree.xmorphclock.domain.model.ClockSizing
 import com.drdisagree.xmorphclock.domain.model.FaceData
 import com.drdisagree.xmorphclock.domain.model.ThemeMode
 import com.drdisagree.xmorphclock.domain.model.UiStyle
@@ -70,8 +71,8 @@ class AppViewModel(
 
     val geometry: StateFlow<ClockGeometry?> = observeHookReport()
         .map { report ->
-            val large = report?.largeFrame ?: return@map null
-            ClockGeometry(large, report.smallFrame ?: large, report.screenAspect ?: return@map null)
+            val large = report?.largeFrame?.let(ClockSizing::sane) ?: return@map null
+            ClockGeometry(large, report.smallFrame?.let(ClockSizing::sane) ?: large, report.screenAspect ?: return@map null)
         }
         .filterNotNull()
         .distinctUntilChanged()

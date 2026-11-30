@@ -16,6 +16,7 @@ import com.drdisagree.xmorphclock.BuildConfig
 import com.drdisagree.xmorphclock.data.mapper.HookReportJsonMapper
 import com.drdisagree.xmorphclock.data.source.ReportContract
 import com.drdisagree.xmorphclock.domain.model.ClockFrame
+import com.drdisagree.xmorphclock.domain.model.ClockSizing
 import com.drdisagree.xmorphclock.domain.model.HookReport
 import com.drdisagree.xmorphclock.domain.model.HookSignal
 import com.drdisagree.xmorphclock.xposed.hook.HostApplication
@@ -112,11 +113,12 @@ object HookReporter {
     }
 
     fun frame(large: Boolean, frame: ClockFrame, aspect: Float) {
+        val reported = ClockSizing.sane(frame)
         val previous = if (large) largeFrame else smallFrame
-        if (previous == frame && screenAspect == aspect) return
-        if (large) largeFrame = frame else smallFrame = frame
+        if (previous == reported && screenAspect == aspect) return
+        if (large) largeFrame = reported else smallFrame = reported
         screenAspect = aspect
-        log("Frame ${if (large) "large" else "small"} top=%.4f left=%.4f width=%.4f".format(frame.top, frame.left, frame.width))
+        log("Frame ${if (large) "large" else "small"} top=%.4f left=%.4f width=%.4f".format(reported.top, reported.left, reported.width))
         mainHandler.removeCallbacks(sendRunnable)
         mainHandler.postDelayed(sendRunnable, FRAME_DEBOUNCE)
     }

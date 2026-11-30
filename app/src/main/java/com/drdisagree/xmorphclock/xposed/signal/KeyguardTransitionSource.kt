@@ -1,6 +1,7 @@
 package com.drdisagree.xmorphclock.xposed.signal
 
 import com.drdisagree.xmorphclock.domain.model.HookReport
+import com.drdisagree.xmorphclock.xposed.clock.ClockDiagnostics
 import com.drdisagree.xmorphclock.xposed.hook.HookEnv
 import com.drdisagree.xmorphclock.xposed.hook.findField
 import com.drdisagree.xmorphclock.xposed.hook.findMethod
@@ -36,7 +37,10 @@ class KeyguardTransitionSource : SignalSource {
             val value = (valueField?.get(step) as? Float ?: return@hookAfter).coerceIn(0f, 1f)
             val doze = progressOf(from, to, value) { it in DOZE_STATES }
             ClockSignals.updateProgress(aod = doze, sleep = doze, asleep = to in DOZE_STATES, ambient = from == AOD || to == AOD)
-            if (to == LOCKSCREEN && value >= 1f) HookReporter.count(HookReport.LOCKSCREEN_SHOWN)
+            if (to == LOCKSCREEN && value >= 1f) {
+                HookReporter.count(HookReport.LOCKSCREEN_SHOWN)
+                ClockDiagnostics.logShown()
+            }
         }
     }
 
