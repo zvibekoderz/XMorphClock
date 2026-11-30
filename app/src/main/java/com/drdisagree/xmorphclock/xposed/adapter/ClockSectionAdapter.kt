@@ -12,6 +12,7 @@ import com.drdisagree.xmorphclock.xposed.hook.HookEnv
 import com.drdisagree.xmorphclock.xposed.hook.callMethod
 import com.drdisagree.xmorphclock.xposed.hook.findMethod
 import com.drdisagree.xmorphclock.xposed.hook.hookAfter
+import com.drdisagree.xmorphclock.xposed.hook.isVisibleOnScreen
 import com.drdisagree.xmorphclock.xposed.hook.onEachPreDrawGate
 import com.drdisagree.xmorphclock.xposed.prefs.ModulePrefs
 import com.drdisagree.xmorphclock.xposed.report.HookReporter
@@ -145,27 +146,27 @@ class ClockSectionAdapter : ClockAdapter {
         watchedRoot = WeakReference(root)
         extras = emptyList()
         root.onEachPreDrawGate {
+            if (host.isEnabled && !root.isVisibleOnScreen()) return@onEachPreDrawGate true
             val detached = extras.any { it.get()?.isAttachedToWindow != true }
             val now = SystemClock.uptimeMillis()
             val searching = extras.size < EXPECTED_EXTRAS && now < scanUntil
-            if ((searching || detached) && now - lastScan > RESCAN_MS) {
+            val interval = if (searching) RESCAN_MS else DETACHED_RESCAN_MS
+            if ((searching || detached) && now - lastScan > interval) {
                 lastScan = now
                 val found = collectExtras(root.rootView as? ViewGroup ?: root, hiddenIds(root))
                 if (found.size != extras.size) HookEnv.log("Smartspace extras: ${found.size}")
                 extras = found.map { WeakReference(it) }
             }
-            var changed = host.isEnabled && enforce(host, root)
+            val changed = host.isEnabled && enforce(host, root)
             extras.forEach { ref ->
                 val view = ref.get() ?: return@forEach
                 if (host.isEnabled) {
                     if (view.visibility != View.GONE) {
                         view.visibility = View.GONE
                         hidden[view] = true
-                        changed = true
                     }
                 } else if (hidden.remove(view) != null && view.isGone) {
                     view.visibility = View.VISIBLE
-                    changed = true
                 }
             }
             avoidSmartspace(root)
@@ -339,6 +340,7 @@ private const val WEATHER_VIEW = "com.google.android.systemui.smartspace.Weather
 private const val SLICE_VIEW = "com.android.keyguard.KeyguardSliceView"
 private val HIDDEN_CLASSES = setOf(DATE_VIEW, WEATHER_VIEW, SLICE_VIEW)
 private const val RESCAN_MS = 100L
+private const val DETACHED_RESCAN_MS = 2_000L
 private const val SCAN_WINDOW_MS = 5_000L
 private const val CANCEL_GAP_MS = 500L
 private const val EXPECTED_EXTRAS = 5

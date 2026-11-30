@@ -2,6 +2,8 @@ package com.drdisagree.xmorphclock.xposed.clock
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
@@ -26,6 +28,7 @@ class ClockSlot(
 ) : FrameLayout(context) {
 
     private val location = IntArray(2)
+    private var windowBounds: Rect? = null
 
     init {
         layoutParams = ViewGroup.LayoutParams(
@@ -34,6 +37,11 @@ class ClockSlot(
         )
         clipChildren = false
         clipToPadding = false
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration?) {
+        super.onConfigurationChanged(newConfig)
+        windowBounds = null
     }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
@@ -113,7 +121,7 @@ class ClockSlot(
 
     private fun frameNow(): ClockFrame? {
         if (ClockSignals.isAsleep || isEmpty() || width <= 0 || !isShown || !atRest()) return null
-        val bounds = context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds ?: return null
+        val bounds = windowBounds ?: context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds?.also { windowBounds = it } ?: return null
         if (bounds.width() <= 0 || bounds.height() <= 0) return null
         getLocationOnScreen(location)
         if (capWidth && abs(location[0] + width / 2f - bounds.exactCenterX()) > bounds.width() * OFF_CENTER) return null

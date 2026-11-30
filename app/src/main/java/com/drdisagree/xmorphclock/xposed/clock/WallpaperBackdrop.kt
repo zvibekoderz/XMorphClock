@@ -34,6 +34,7 @@ import com.drdisagree.xmorphclock.domain.model.RowNode
 import com.drdisagree.xmorphclock.domain.model.StackNode
 import com.drdisagree.xmorphclock.engine.ClockFaceView
 import com.drdisagree.xmorphclock.xposed.hook.HookEnv
+import com.drdisagree.xmorphclock.xposed.hook.isVisibleOnScreen
 import com.drdisagree.xmorphclock.xposed.hook.onEachPreDraw
 import com.drdisagree.xmorphclock.xposed.prefs.ModuleFiles
 import com.drdisagree.xmorphclock.xposed.prefs.ModulePrefs
@@ -67,6 +68,8 @@ internal class WallpaperBackdrop(private val context: Context) {
     private var liveView: FloatArray? = null
     private var receiving = false
     private var measuredThisWake = false
+    private var sizeKey: Triple<Int, Int, Int>? = null
+    private var cachedSize = 1 to 1
     private val keyguard by lazy { context.getSystemService(KeyguardManager::class.java) }
     private val power by lazy { context.getSystemService(PowerManager::class.java) }
     private val measure = Runnable {
@@ -99,6 +102,7 @@ internal class WallpaperBackdrop(private val context: Context) {
         target.depthDrawer = { canvas -> depthPainter.draw(target, canvas, false) }
         DepthOverlay.register(target)
         target.onEachPreDraw {
+            if (!target.isVisibleOnScreen()) return@onEachPreDraw
             updateDim(target)
             updateFrame(target)
             scheduleMeasure(target)
@@ -317,8 +321,13 @@ internal class WallpaperBackdrop(private val context: Context) {
     }
 
     private fun screenSize(): Pair<Int, Int> {
+        val configuration = context.resources.configuration
+        val key = Triple(configuration.orientation, configuration.screenWidthDp, configuration.screenHeightDp)
+        if (key == sizeKey) return cachedSize
         val bounds = context.getSystemService(WindowManager::class.java)?.maximumWindowMetrics?.bounds
-        return max(1, bounds?.width() ?: 1) to max(1, bounds?.height() ?: 1)
+        cachedSize = max(1, bounds?.width() ?: 1) to max(1, bounds?.height() ?: 1)
+        sizeKey = key
+        return cachedSize
     }
 
     @SuppressLint("DiscouragedApi")

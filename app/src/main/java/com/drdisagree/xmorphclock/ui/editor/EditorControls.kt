@@ -29,6 +29,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -134,8 +137,18 @@ fun RangeSlider(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         start?.invoke()
+        var held by remember { mutableStateOf<ClosedFloatingPointRange<Float>?>(null) }
+        val active = held ?: range
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            AppSlider(value, onChange, range)
+            AppSlider(
+                value = value.coerceIn(active),
+                onValueChange = {
+                    if (held == null) held = range
+                    onChange(it)
+                },
+                valueRange = active,
+                onValueChangeFinished = { held = null }
+            )
         }
         end?.invoke()
     }

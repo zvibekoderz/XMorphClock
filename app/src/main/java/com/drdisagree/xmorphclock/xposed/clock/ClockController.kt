@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.graphics.RectF
 import android.view.animation.PathInterpolator
 import com.drdisagree.xmorphclock.engine.ClockFaceView
+import com.drdisagree.xmorphclock.xposed.hook.isVisibleOnScreen
 import com.drdisagree.xmorphclock.xposed.hook.onEachPreDraw
 import com.drdisagree.xmorphclock.xposed.prefs.ModulePrefs
 import com.drdisagree.xmorphclock.xposed.signal.ClockSignals
@@ -49,6 +50,7 @@ object ClockController {
     private fun view(): ClockFaceView? = viewRef?.get()
 
     private fun onPreDraw(view: ClockFaceView) {
+        if (!view.isVisibleOnScreen()) return
         isLarge()?.let { large ->
             val target = if (large) 1f else 0f
             if (ClockSignals.isAsleep) snapLarge(target) else animateLarge(target)

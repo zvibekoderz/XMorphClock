@@ -38,6 +38,7 @@ internal object ScrimTracker {
     private var notificationsView: WeakReference<Any>? = null
     private var revealView: WeakReference<View>? = null
     private val location = IntArray(2)
+    private val scrimArea = Rect()
     private var installed = false
 
     @Volatile
@@ -104,7 +105,8 @@ internal object ScrimTracker {
         view.getLocationOnScreen(location)
         val left = location[0] + bounds.left
         val top = location[1] + bounds.top
-        return if (Rect.intersects(area, Rect(left, top, left + bounds.width(), top + bounds.height()))) alpha else 0f
+        scrimArea.set(left, top, left + bounds.width(), top + bounds.height())
+        return if (Rect.intersects(area, scrimArea)) alpha else 0f
     }
 
     fun revealCover(): Float {

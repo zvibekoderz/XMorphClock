@@ -15,6 +15,7 @@ import com.drdisagree.xmorphclock.xposed.clock.ClockHost
 import com.drdisagree.xmorphclock.xposed.clock.DepthLayer
 import com.drdisagree.xmorphclock.xposed.hook.fieldValue
 import com.drdisagree.xmorphclock.xposed.hook.hookAfter
+import com.drdisagree.xmorphclock.xposed.hook.isVisibleOnScreen
 import com.drdisagree.xmorphclock.xposed.hook.onEachPreDrawGate
 import com.drdisagree.xmorphclock.xposed.hook.setFieldValue
 import com.drdisagree.xmorphclock.xposed.report.HookReporter
@@ -62,6 +63,7 @@ class ClockSwitchAdapter : ClockAdapter {
         val state = ClockSwitchState()
         states[view] = state
         view.onEachPreDrawGate {
+            if (host.isEnabled && !view.isVisibleOnScreen()) return@onEachPreDrawGate true
             val changed = if (host.isEnabled && onMainDisplay(view)) enforce(host, view, state) else restore(view, state)
             val now = SystemClock.uptimeMillis()
             if (changed && now - state.lastCancel > CANCEL_GAP_MS) {

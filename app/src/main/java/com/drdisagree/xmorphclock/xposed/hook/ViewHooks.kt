@@ -35,3 +35,13 @@ fun View.onEachPreDrawGate(block: () -> Boolean) {
     })
     if (isAttachedToWindow) viewTreeObserver.addOnPreDrawListener(listener)
 }
+
+fun View.isVisibleOnScreen(): Boolean {
+    if (!isAttachedToWindow) return false
+    var view: View? = this
+    while (view != null) {
+        if (view.visibility != View.VISIBLE || view.alpha <= 0f) return false
+        view = view.parent as? View
+    }
+    return true
+}

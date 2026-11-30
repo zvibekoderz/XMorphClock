@@ -2,8 +2,10 @@ package com.drdisagree.xmorphclock.xposed.hook
 
 import java.lang.reflect.Field
 
-fun Class<*>.findField(name: String): Field? {
-    var current: Class<*>? = this
+fun Class<*>.findField(name: String): Field? = ReflectionCache.field(this, name) { lookupField(this, name) }
+
+private fun lookupField(type: Class<*>, name: String): Field? {
+    var current: Class<*>? = type
     while (current != null) {
         try {
             return current.getDeclaredField(name).apply { isAccessible = true }
@@ -21,7 +23,7 @@ fun Any.fieldValue(name: String): Any? = try {
 }
 
 fun Any.callMethod(name: String): Any? = try {
-    javaClass.findMethod(name) { it.parameterCount == 0 }?.invoke(this)
+    ReflectionCache.getter(javaClass, name) { javaClass.findMethod(name) { it.parameterCount == 0 } }?.invoke(this)
 } catch (_: Throwable) {
     null
 }
