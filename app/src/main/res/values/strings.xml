@@ -272,6 +272,7 @@
     <string name="category_graphic">Graphic</string>
     <string name="category_digital">Digital</string>
     <string name="category_other">Other</string>
+    <string name="category_moto">Motorola</string>
     <string name="layer_weather_temp">Temperature</string>
     <string name="layer_weather_icon">Weather icon</string>
     <string name="layer_weather_condition">Condition</string>

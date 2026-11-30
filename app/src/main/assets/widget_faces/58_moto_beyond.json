@@ -1,8 +1,33 @@
 {
-  "name": "Moto Beyond",
-  "category": "medium",
-  "span": 2,
+  "name": "Moto Beyond 3x2",
+  "category": "moto",
+  "span": 3,
   "layers": [
+    {
+      "id": "box",
+      "type": "SPACER",
+      "aspect": 1.6842,
+      "radius": 0,
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "change": "NONE",
+      "sleepStyle": "HIDE"
+    },
+    {
+      "id": "fx",
+      "type": "WEATHER_EFFECT",
+      "effectKind": "auto",
+      "color": "#FFFFFF",
+      "opacity": 0.32,
+      "aspect": 1.6842,
+      "radius": 0,
+      "effectDensity": 0.9,
+      "effectSpeed": 0.35,
+      "change": "NONE",
+      "sleepStyle": "HIDE"
+    },
     {
       "id": "date",
       "type": "DATE",
@@ -13,18 +38,20 @@
       "width": 100,
       "height": 700,
       "color": "#FFFFFF",
-      "sleepStyle": "NONE",
-      "change": "FADE"
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "NONE"
     },
     {
       "id": "hours",
       "type": "HOURS",
       "font": "res:montserrat",
-      "weight": 500,
+      "weight": 700,
       "sleepWeight": 250,
       "width": 100,
       "height": 700,
       "color": "#FFFFFF",
+      "shadow": 0.45,
       "change": "ROLL",
       "sleepStyle": "THIN"
     },
@@ -32,11 +59,12 @@
       "id": "colon",
       "type": "COLON",
       "font": "res:montserrat",
-      "weight": 500,
+      "weight": 700,
       "sleepWeight": 250,
       "width": 100,
       "height": 700,
       "color": "#FFFFFF",
+      "shadow": 0.45,
       "change": "FADE",
       "sleepStyle": "THIN"
     },
@@ -44,11 +72,12 @@
       "id": "minutes",
       "type": "MINUTES",
       "font": "res:montserrat",
-      "weight": 500,
+      "weight": 700,
       "sleepWeight": 250,
       "width": 100,
       "height": 700,
       "color": "#FFFFFF",
+      "shadow": 0.45,
       "change": "ROLL",
       "sleepStyle": "THIN"
     },
@@ -76,57 +105,92 @@
       "width": 100,
       "height": 700,
       "color": "#FFFFFF",
+      "shadow": 0.45,
       "change": "FADE",
       "sleepStyle": "THIN",
       "animKind": "glow",
       "animSpeed": 0.8,
       "animAmount": 0.3
+    },
+    {
+      "id": "wloc",
+      "type": "WEATHER_LOCATION",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "THIN"
     }
   ],
   "large": {
-    "column": {
-      "gap": 0.028,
-      "align": "START",
+    "stack": {
+      "width": 0.576,
       "children": [
         {
+          "layer": "box",
+          "size": 0.576,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "fx",
+          "size": 0.576,
+          "anchor": "CENTER"
+        },
+        {
           "layer": "date",
-          "size": 0.0378
+          "size": 0.0332,
+          "x": 0.0237,
+          "anchor": "START"
         },
         {
           "row": {
-            "gap": 0.004,
+            "gap": 0,
             "align": "CENTER",
             "children": [
               {
                 "layer": "hours",
-                "size": 0.19
+                "size": 0.1227
               },
               {
                 "layer": "colon",
-                "size": 0.19
+                "size": 0.1227
               },
               {
                 "layer": "minutes",
-                "size": 0.19
+                "size": 0.1227
               }
             ]
-          }
+          },
+          "x": 0.0237,
+          "y": 0.116,
+          "anchor": "START"
         },
         {
           "row": {
-            "gap": 0.01,
+            "gap": 0.008,
             "align": "CENTER",
             "children": [
               {
                 "layer": "wicon",
-                "size": 0.034
+                "size": 0.0305
               },
               {
                 "layer": "wtemp",
-                "size": 0.03008
+                "size": 0.0305
+              },
+              {
+                "layer": "wloc",
+                "size": 0.0305
               }
             ]
-          }
+          },
+          "x": 0.0237,
+          "y": 0.2336,
+          "anchor": "START"
         }
       ]
     },
@@ -134,45 +198,70 @@
     "anchor": "CENTER"
   },
   "small": {
-    "column": {
-      "gap": 0.012,
-      "align": "CENTER",
+    "stack": {
+      "width": 0.3571,
       "children": [
         {
-          "column": {
-            "gap": 0.005,
+          "layer": "box",
+          "size": 0.3571,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "fx",
+          "size": 0.3571,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "date",
+          "size": 0.0206,
+          "x": 0.0147,
+          "anchor": "START"
+        },
+        {
+          "row": {
+            "gap": 0,
             "align": "CENTER",
             "children": [
               {
                 "layer": "hours",
-                "size": 0.114
+                "size": 0.0761
+              },
+              {
+                "layer": "colon",
+                "size": 0.0761
               },
               {
                 "layer": "minutes",
-                "size": 0.114
+                "size": 0.0761
               }
             ]
-          }
-        },
-        {
-          "layer": "date",
-          "size": 0.0216
+          },
+          "x": 0.0147,
+          "y": 0.0719,
+          "anchor": "START"
         },
         {
           "row": {
-            "gap": 0.006,
+            "gap": 0.005,
             "align": "CENTER",
             "children": [
               {
                 "layer": "wicon",
-                "size": 0.022
+                "size": 0.0189
               },
               {
                 "layer": "wtemp",
-                "size": 0.0188
+                "size": 0.0189
+              },
+              {
+                "layer": "wloc",
+                "size": 0.0189
               }
             ]
-          }
+          },
+          "x": 0.0147,
+          "y": 0.1448,
+          "anchor": "START"
         }
       ]
     },

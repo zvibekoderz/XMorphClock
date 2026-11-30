@@ -28,6 +28,7 @@ fun categoryLabel(category: String): String = stringResource(
         "status" -> R.string.category_status
         "controls" -> R.string.category_controls
         "activity" -> R.string.category_activity
+        "moto" -> R.string.category_moto
         else -> R.string.category_other
     }
 )
