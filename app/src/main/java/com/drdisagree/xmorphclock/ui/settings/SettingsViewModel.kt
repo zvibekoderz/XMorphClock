@@ -11,6 +11,7 @@ import com.drdisagree.xmorphclock.domain.model.ThemeMode
 import com.drdisagree.xmorphclock.domain.model.UiStyle
 import com.drdisagree.xmorphclock.domain.model.WeatherSettings
 import com.drdisagree.xmorphclock.domain.usecase.ClosePresetFileUseCase
+import com.drdisagree.xmorphclock.domain.usecase.AllowLyricsNetworkUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ExportPresetsUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ImportPresetsUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ObserveDepthSettingsUseCase
@@ -29,6 +30,7 @@ import com.drdisagree.xmorphclock.domain.usecase.SetClockEnabledUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetDepthEnabledUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ComposePresetPreviewsUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ObserveFacesUseCase
+import com.drdisagree.xmorphclock.domain.usecase.ObserveLyricsNetworkUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ObserveNowPlayingLyricsUseCase
 import com.drdisagree.xmorphclock.domain.usecase.PinLyricsVersionUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SearchLyricsVersionsUseCase
@@ -38,6 +40,7 @@ import com.drdisagree.xmorphclock.domain.usecase.SetDepthWidgetsFrontUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetThemeModeUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetUiStyleUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetWeatherLocationUseCase
+import com.drdisagree.xmorphclock.domain.usecase.StopLyricsNetworkUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,6 +60,9 @@ class SettingsViewModel(
     private val setLyricsTuning: SetLyricsTuningUseCase,
     private val searchLyricsVersions: SearchLyricsVersionsUseCase,
     private val pinLyricsVersion: PinLyricsVersionUseCase,
+    observeLyricsNetwork: ObserveLyricsNetworkUseCase,
+    private val allowLyricsNetwork: AllowLyricsNetworkUseCase,
+    private val stopLyricsNetwork: StopLyricsNetworkUseCase,
     private val setThemeMode: SetThemeModeUseCase,
     private val setUiStyle: SetUiStyleUseCase,
     observeWeather: ObserveWeatherUseCase,
@@ -85,6 +91,12 @@ class SettingsViewModel(
     private var versionsJob: Job? = null
 
     val lyricsVersions: StateFlow<LyricsVersionsUiState?> = versionsState.asStateFlow()
+
+    private val networkStatus = MutableStateFlow(LyricsNetworkStatus.IDLE)
+
+    val lyricsNetwork: StateFlow<LyricsNetworkUiState> = combine(observeLyricsNetwork(), networkStatus) { allowed, status ->
+        LyricsNetworkUiState(allowed, status)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, LyricsNetworkUiState())
 
     val presetTransfer: StateFlow<PresetTransfer?> = transfer.asStateFlow()
     val presetImport: StateFlow<PendingPresetImport?> = pendingImport.asStateFlow()
@@ -179,6 +191,18 @@ class SettingsViewModel(
             val found = searchLyricsVersions(playing)
             versionsState.value = LyricsVersionsUiState(playing, loading = false, versions = found.orEmpty(), failed = found == null)
         }
+    }
+
+    fun onAllowLyricsNetwork() {
+        if (networkStatus.value == LyricsNetworkStatus.APPLYING) return
+        networkStatus.value = LyricsNetworkStatus.APPLYING
+        viewModelScope.launch {
+            networkStatus.value = if (allowLyricsNetwork()) LyricsNetworkStatus.IDLE else LyricsNetworkStatus.FAILED
+        }
+    }
+
+    fun onStopLyricsNetwork() {
+        viewModelScope.launch { stopLyricsNetwork() }
     }
 
     fun onPickLyricsVersion(version: LyricsVersion?) {

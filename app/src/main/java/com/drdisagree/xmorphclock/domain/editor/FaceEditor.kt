@@ -10,6 +10,7 @@ import com.drdisagree.xmorphclock.domain.model.FacePlacement
 import com.drdisagree.xmorphclock.domain.model.FaceSleepStyle
 import com.drdisagree.xmorphclock.domain.model.FaceTextEffect
 import com.drdisagree.xmorphclock.domain.model.LayerNode
+import com.drdisagree.xmorphclock.domain.model.NodeTransform
 import com.drdisagree.xmorphclock.domain.model.RowNode
 import com.drdisagree.xmorphclock.domain.model.StackNode
 import com.drdisagree.xmorphclock.domain.model.StyleKey
@@ -125,6 +126,32 @@ object FaceEditor {
         } else {
             face.copy(small = replaceGroup(face.small, belongs, transform), aodSmall = face.aodSmall?.let { replaceGroup(it, belongs, transform) })
         }
+    }
+
+    fun groupTransform(face: ClockFace, belongs: (String) -> Boolean, large: Boolean): NodeTransform? =
+        groupRoot(if (large) face.large else face.small, belongs)?.let(::transformOf)
+
+    fun transformGroup(face: ClockFace, belongs: (String) -> Boolean, large: Boolean, transform: NodeTransform): ClockFace {
+        val apply: (FaceNode) -> FaceNode = { withTransform(it, transform) }
+        return if (large) {
+            face.copy(large = replaceGroup(face.large, belongs, apply), aodLarge = face.aodLarge?.let { replaceGroup(it, belongs, apply) })
+        } else {
+            face.copy(small = replaceGroup(face.small, belongs, apply), aodSmall = face.aodSmall?.let { replaceGroup(it, belongs, apply) })
+        }
+    }
+
+    private fun transformOf(node: FaceNode): NodeTransform = when (node) {
+        is LayerNode -> NodeTransform(node.alpha, node.rotation, node.tiltX, node.tiltY)
+        is RowNode -> node.transform
+        is ColumnNode -> node.transform
+        is StackNode -> node.transform
+    }
+
+    private fun withTransform(node: FaceNode, transform: NodeTransform): FaceNode = when (node) {
+        is LayerNode -> node.copy(alpha = transform.alpha, rotation = transform.rotation, tiltX = transform.tiltX, tiltY = transform.tiltY)
+        is RowNode -> node.copy(transform = transform)
+        is ColumnNode -> node.copy(transform = transform)
+        is StackNode -> node.copy(transform = transform)
     }
 
     fun groupPlacement(face: ClockFace, belongs: (String) -> Boolean, large: Boolean): FacePlacement? =

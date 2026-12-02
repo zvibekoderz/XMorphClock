@@ -25,5 +25,6 @@ internal class Placement(
     val tiltY: Float = 0f,
     val drop: Float = 0f,
     val lines: Int = 1,
-    val align: FaceAlign = FaceAlign.START
+    val align: FaceAlign = FaceAlign.START,
+    val groups: List<GroupTransform> = emptyList()
 )

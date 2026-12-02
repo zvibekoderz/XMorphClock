@@ -16,6 +16,8 @@ object PrefKeys {
     const val DYNAMIC_CLOCK = "dynamic_clock"
     const val LYRICS_ONLINE = "lyrics_online"
     const val LYRICS_TUNING = "lyrics_tuning"
+    const val LYRICS_NETWORK_STAMP = "lyrics_network_stamp"
+    const val LYRICS_NETWORK_ALLOWED = "lyrics_network_allowed"
     const val THEME_MODE = "theme_mode"
     const val UI_STYLE = "ui_style"
     const val WALLPAPER_VIEW = "wallpaper_view"

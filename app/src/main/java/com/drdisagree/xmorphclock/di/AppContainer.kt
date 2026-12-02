@@ -1,12 +1,15 @@
 package com.drdisagree.xmorphclock.di
 
 import com.drdisagree.xmorphclock.domain.usecase.PinLyricsVersionUseCase
+import com.drdisagree.xmorphclock.domain.usecase.StopLyricsNetworkUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SearchLyricsVersionsUseCase
 import com.drdisagree.xmorphclock.domain.usecase.SetLyricsTuningUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ObserveNowPlayingLyricsUseCase
+import com.drdisagree.xmorphclock.domain.usecase.ObserveLyricsNetworkUseCase
 import com.drdisagree.xmorphclock.domain.repository.LyricsRepository
 import com.drdisagree.xmorphclock.data.source.LyricsTuningStore
 import com.drdisagree.xmorphclock.data.source.LyricsStateSource
+import com.drdisagree.xmorphclock.data.source.LyricsNetworkStore
 import com.drdisagree.xmorphclock.data.repository.LyricsRepositoryImpl
 import android.content.Context
 import com.drdisagree.xmorphclock.data.repository.DepthProcessor
@@ -51,6 +54,7 @@ import com.drdisagree.xmorphclock.domain.repository.StatusRepository
 import com.drdisagree.xmorphclock.domain.repository.WallpaperRepository
 import com.drdisagree.xmorphclock.domain.usecase.ApplyClockPresetUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ApplyCompositionUseCase
+import com.drdisagree.xmorphclock.domain.usecase.AllowLyricsNetworkUseCase
 import com.drdisagree.xmorphclock.domain.usecase.CheckRootUseCase
 import com.drdisagree.xmorphclock.domain.usecase.ClosePresetFileUseCase
 import com.drdisagree.xmorphclock.domain.usecase.CreateFaceUseCase
@@ -128,7 +132,7 @@ class AppContainer(context: Context) {
     private val settingsRepository: SettingsRepository =
         SettingsRepositoryImpl(LocalPrefsSource(context), XposedServiceSource)
     private val lyricsRepository: LyricsRepository =
-        LyricsRepositoryImpl(LyricsStateSource(context), LyricsTuningStore(context), XposedServiceSource)
+        LyricsRepositoryImpl(LyricsStateSource(context), LyricsTuningStore(context), LyricsNetworkStore(context), XposedServiceSource)
     private val statusRepository: StatusRepository =
         StatusRepositoryImpl(XposedServiceSource, HookReportSource(context), ReportFileSource(context))
     private val wallpaperSource = WallpaperSource(context)
@@ -202,6 +206,9 @@ class AppContainer(context: Context) {
     val setLyricsTuning = SetLyricsTuningUseCase(lyricsRepository)
     val searchLyricsVersions = SearchLyricsVersionsUseCase(lyricsRepository)
     val pinLyricsVersion = PinLyricsVersionUseCase(lyricsRepository)
+    val observeLyricsNetwork = ObserveLyricsNetworkUseCase(lyricsRepository)
+    val allowLyricsNetwork = AllowLyricsNetworkUseCase(lyricsRepository)
+    val stopLyricsNetwork = StopLyricsNetworkUseCase(lyricsRepository)
     val setThemeMode = SetThemeModeUseCase(settingsRepository)
     val setUiStyle = SetUiStyleUseCase(settingsRepository)
     val setOnboardingDone = SetOnboardingDoneUseCase(settingsRepository)

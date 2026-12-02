@@ -497,6 +497,19 @@ private fun GroupSettings(state: EditorUiState, key: String, viewModel: EditorVi
                 RangeSlider(scale, GROUP_SCALE_RANGE, { viewModel.setGroupScale(key, it) })
             }
             PositionSection(state, key, viewModel)
+            val transform = viewModel.groupTransform(key)
+            EditorBlock(stringResource(R.string.label_rotation), "${transform.rotation.roundToInt()}°") {
+                RangeSlider(transform.rotation, GROUP_ROTATION_RANGE, { viewModel.setGroupTransform(key, transform.copy(rotation = it)) })
+            }
+            EditorBlock(stringResource(R.string.label_tilt_x), "${transform.tiltX.roundToInt()}°") {
+                RangeSlider(transform.tiltX, TILT_RANGE, { viewModel.setGroupTransform(key, transform.copy(tiltX = it)) })
+            }
+            EditorBlock(stringResource(R.string.label_tilt_y), "${transform.tiltY.roundToInt()}°") {
+                RangeSlider(transform.tiltY, TILT_RANGE, { viewModel.setGroupTransform(key, transform.copy(tiltY = it)) })
+            }
+            EditorBlock(stringResource(R.string.label_opacity), "${(transform.alpha * 100).roundToInt()}%") {
+                RangeSlider(transform.alpha, GROUP_OPACITY_RANGE, { viewModel.setGroupTransform(key, transform.copy(alpha = it)) })
+            }
         }
         val shown = viewModel.groupVisible(key, state.scope)
         EditorBlock(stringResource(R.string.label_visibility)) {
@@ -1172,6 +1185,8 @@ private const val SHAPE_MATCH = 0.01f
 private const val MAX_RADIUS = 0.5f
 
 private val GROUP_SCALE_RANGE = 0.5f..2f
+private val GROUP_ROTATION_RANGE = -180f..180f
+private val GROUP_OPACITY_RANGE = 0.1f..1f
 
 private val AspectRatios = listOf("1:1" to 1f, "4:3" to 4f / 3f, "3:4" to 3f / 4f, "16:9" to 16f / 9f, "9:16" to 9f / 16f, "2:1" to 2f)
 private val AodOpacities = listOf(R.string.visibility_visible to 1f, R.string.aod_dim to 0.4f, R.string.visibility_hidden to 0f)

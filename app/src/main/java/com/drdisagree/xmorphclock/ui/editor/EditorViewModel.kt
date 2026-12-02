@@ -21,6 +21,7 @@ import com.drdisagree.xmorphclock.domain.model.FacePlacement
 import com.drdisagree.xmorphclock.domain.model.FaceSleepStyle
 import com.drdisagree.xmorphclock.domain.model.FaceTextEffect
 import com.drdisagree.xmorphclock.domain.model.ItemState
+import com.drdisagree.xmorphclock.domain.model.NodeTransform
 import com.drdisagree.xmorphclock.domain.model.OrderPosition
 import com.drdisagree.xmorphclock.domain.model.StyleKey
 import com.drdisagree.xmorphclock.domain.model.UserFont
@@ -186,6 +187,16 @@ class EditorViewModel(
         val belongs: (String) -> Boolean = { ItemGroups.belongs(key, it) }
         val base = current.default?.let { FaceEditor.groupSize(it, belongs, large) }?.takeIf { it > 0f } ?: return 1f
         return FaceEditor.groupSize(face, belongs, large) / base
+    }
+
+    fun groupTransform(key: String): NodeTransform {
+        val current = state.value
+        val face = current.face ?: return NodeTransform()
+        return FaceEditor.groupTransform(face, { ItemGroups.belongs(key, it) }, current.scope != EditScope.SMALL) ?: NodeTransform()
+    }
+
+    fun setGroupTransform(key: String, transform: NodeTransform) = edit("groupTransform:$key") { face, current ->
+        FaceEditor.transformGroup(face, { ItemGroups.belongs(key, it) }, current.scope != EditScope.SMALL, transform)
     }
 
     fun setGroupScale(key: String, target: Float) = edit("groupScale:$key") { face, current ->

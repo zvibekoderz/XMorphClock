@@ -14,6 +14,7 @@ import com.drdisagree.xmorphclock.domain.model.FaceSleepStyle
 import com.drdisagree.xmorphclock.domain.model.FaceTextEffect
 import com.drdisagree.xmorphclock.domain.model.FaceTile
 import com.drdisagree.xmorphclock.domain.model.LayerNode
+import com.drdisagree.xmorphclock.domain.model.NodeTransform
 import com.drdisagree.xmorphclock.domain.model.RowNode
 import com.drdisagree.xmorphclock.domain.model.StackNode
 import org.json.JSONArray
@@ -121,11 +122,18 @@ object ClockFaceJsonMapper {
             anchor = enumOf(json.optString("anchor"), FaceAlign.START),
             hidden = json.optBoolean("hidden")
         )
+        val transform = NodeTransform(
+            alpha = json.optFloat("alpha", 1f),
+            rotation = json.optFloat("rotation", 0f),
+            tiltX = json.optFloat("tiltX", 0f),
+            tiltY = json.optFloat("tiltY", 0f)
+        )
         json.optJSONObject("row")?.let { row ->
             return RowNode(
                 children = childrenOf(row),
                 gap = row.optFloat("gap", 0f),
                 align = enumOf(row.optString("align"), FaceAlign.END),
+                transform = transform,
                 placement = placement
             )
         }
@@ -134,6 +142,7 @@ object ClockFaceJsonMapper {
                 children = childrenOf(column),
                 gap = column.optFloat("gap", 0f),
                 align = enumOf(column.optString("align"), FaceAlign.CENTER),
+                transform = transform,
                 placement = placement
             )
         }
@@ -142,6 +151,7 @@ object ClockFaceJsonMapper {
                 children = childrenOf(stack),
                 width = if (stack.has("width")) stack.optFloat("width", 0f) else null,
                 height = if (stack.has("height")) stack.optFloat("height", 0f) else null,
+                transform = transform,
                 placement = placement
             )
         }
@@ -263,6 +273,13 @@ object ClockFaceJsonMapper {
         fun children(nodes: List<FaceNode>) =
             JSONArray().apply { nodes.forEach { put(it.toJson()) } }
 
+        fun transform(value: NodeTransform) {
+            if (value.alpha != 1f) json.put("alpha", value.alpha.toDouble())
+            if (value.rotation != 0f) json.put("rotation", value.rotation.toDouble())
+            if (value.tiltX != 0f) json.put("tiltX", value.tiltX.toDouble())
+            if (value.tiltY != 0f) json.put("tiltY", value.tiltY.toDouble())
+        }
+
         when (this) {
             is LayerNode -> json
                 .put("layer", id)
@@ -284,19 +301,19 @@ object ClockFaceJsonMapper {
                     align?.let { put("align", it.name) }
                 }
 
-            is RowNode -> json.put(
+            is RowNode -> json.also { transform(this.transform) }.put(
                 "row",
                 JSONObject().put("gap", gap.toDouble()).put("align", align.name)
                     .put("children", children(this.children))
             )
 
-            is ColumnNode -> json.put(
+            is ColumnNode -> json.also { transform(this.transform) }.put(
                 "column",
                 JSONObject().put("gap", gap.toDouble()).put("align", align.name)
                     .put("children", children(this.children))
             )
 
-            is StackNode -> json.put(
+            is StackNode -> json.also { transform(this.transform) }.put(
                 "stack",
                 JSONObject().put("children", children(this.children)).apply {
                     width?.let { put("width", it.toDouble()) }

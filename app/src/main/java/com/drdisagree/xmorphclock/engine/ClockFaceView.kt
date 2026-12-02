@@ -55,6 +55,7 @@ import com.drdisagree.xmorphclock.domain.model.FaceTextEffect
 import com.drdisagree.xmorphclock.domain.model.FaceTile
 import com.drdisagree.xmorphclock.domain.model.FloatRect
 import com.drdisagree.xmorphclock.domain.model.LayerNode
+import com.drdisagree.xmorphclock.domain.model.NodeTransform
 import com.drdisagree.xmorphclock.domain.model.MediaAction
 import com.drdisagree.xmorphclock.domain.model.RowNode
 import com.drdisagree.xmorphclock.domain.model.StackNode
@@ -65,6 +66,7 @@ import com.drdisagree.xmorphclock.engine.render.DataPhrases
 import com.drdisagree.xmorphclock.engine.render.FaceGlyphs
 import com.drdisagree.xmorphclock.engine.render.FaceValues
 import com.drdisagree.xmorphclock.engine.render.GlassRenderer
+import com.drdisagree.xmorphclock.engine.render.GroupTransform
 import com.drdisagree.xmorphclock.engine.render.IdleFade
 import com.drdisagree.xmorphclock.engine.render.LayerBounds
 import com.drdisagree.xmorphclock.engine.render.LayerMetrics
@@ -270,6 +272,9 @@ class ClockFaceView(
     private var glassStretchX = 1f
     private var glassStretchY = 1f
     private val tiltMatrix = Matrix()
+    private val groupMatrix = Matrix()
+    private val groupStep = Matrix()
+    private val boundsMatrix = Matrix()
     private val tiltCamera = Camera()
     private val tiltCorners = FloatArray(TILT_POINTS)
     private val inverseMatrix = Matrix()
@@ -636,6 +641,11 @@ class ClockFaceView(
             canvas.save()
             glassStretchX = 1f
             glassStretchY = 1f
+            val grouped = placement.groups.isNotEmpty()
+            if (grouped) {
+                groupInto(groupMatrix, placement.groups)
+                canvas.concat(groupMatrix)
+            }
             canvas.translate(placement.left, baseline)
             if (rotation != 0f) canvas.rotate(rotation, pivotX, pivotY)
             val tilted = placement.tiltX != 0f || placement.tiltY != 0f
@@ -669,6 +679,7 @@ class ClockFaceView(
                 if (tilted) drawMatrix.postConcat(tiltMatrix)
                 if (rotation != 0f) drawMatrix.postRotate(rotation, pivotX, pivotY)
                 drawMatrix.postTranslate(placement.left, baseline)
+                if (grouped) drawMatrix.postConcat(groupMatrix)
                 drawingEffect = placement.effect
                 val awake = awakeOf(0)
                 when (layer.type) {
@@ -700,6 +711,7 @@ class ClockFaceView(
             if (tilted) drawMatrix.postConcat(tiltMatrix)
             if (rotation != 0f) drawMatrix.postRotate(rotation, pivotX, pivotY)
             drawMatrix.postTranslate(placement.left, baseline)
+            if (grouped) drawMatrix.postConcat(groupMatrix)
             if (stretch != 1f || stretchX != 1f || lift != 0f || shiftX != 0f) {
                 canvas.translate(shiftX, -lift)
                 canvas.scale(stretchX, stretch)
@@ -963,7 +975,8 @@ class ClockFaceView(
         tiltY = lerp(from.tiltY, to.tiltY, t),
         drop = lerp(from.drop, to.drop, t),
         lines = if (t < EFFECT_SWITCH) from.lines else to.lines,
-        align = if (t < EFFECT_SWITCH) from.align else to.align
+        align = if (t < EFFECT_SWITCH) from.align else to.align,
+        groups = blendGroups(from.groups, to.groups, t)
     )
 
     private fun sungChars(text: String): Float? {
@@ -1960,7 +1973,58 @@ class ClockFaceView(
         placement.top,
         placement.left + placement.advances.sum() * placement.stretchX * placement.size,
         placement.top + placement.size * placement.capRatio * placement.stretch * placement.lineHeight
-    )
+    ).also { mapGroups(placement, it) }
+
+    private fun mapGroups(placement: Placement, rect: RectF) {
+        if (placement.groups.isEmpty()) return
+        groupInto(boundsMatrix, placement.groups)
+        boundsMatrix.mapRect(rect)
+    }
+
+    private fun groupInto(out: Matrix, groups: List<GroupTransform>) {
+        out.reset()
+        groups.forEach { group ->
+            tiltInto(groupStep, group.tiltX, group.tiltY, group.pivotX, group.pivotY, group.extent)
+            if (group.rotation != 0f) groupStep.postRotate(group.rotation, group.pivotX, group.pivotY)
+            out.preConcat(groupStep)
+        }
+    }
+
+    private fun nestedGroups(node: FaceNode, left: Float, top: Float, width: Float, groups: List<GroupTransform>): List<GroupTransform> {
+        val transform = transformOf(node)?.takeIf { it.moves } ?: return groups
+        val box = measure(node, width)
+        return groups + GroupTransform(
+            pivotX = left + box.width / 2f,
+            pivotY = top + box.height / 2f,
+            extent = max(box.width, box.height),
+            rotation = transform.rotation,
+            tiltX = transform.tiltX,
+            tiltY = transform.tiltY
+        )
+    }
+
+    private fun transformOf(node: FaceNode): NodeTransform? = when (node) {
+        is RowNode -> node.transform
+        is ColumnNode -> node.transform
+        is StackNode -> node.transform
+        is LayerNode -> null
+    }
+
+    private fun blendGroups(from: List<GroupTransform>, to: List<GroupTransform>, t: Float): List<GroupTransform> {
+        if (from.isEmpty() && to.isEmpty()) return to
+        if (from.size != to.size) return if (t < EFFECT_SWITCH) from else to
+        return to.mapIndexed { index, target ->
+            val source = from[index]
+            GroupTransform(
+                pivotX = lerp(source.pivotX, target.pivotX, t),
+                pivotY = lerp(source.pivotY, target.pivotY, t),
+                extent = lerp(source.extent, target.extent, t),
+                rotation = lerp(source.rotation, target.rotation, t),
+                tiltX = lerp(source.tiltX, target.tiltX, t),
+                tiltY = lerp(source.tiltY, target.tiltY, t)
+            )
+        }
+    }
 
     private fun unionOf(boxes: List<RectF>): RectF? {
         if (boxes.isEmpty()) return null
@@ -2167,7 +2231,7 @@ class ClockFaceView(
             .maxOfOrNull { (id, placement) -> placement.bottom(layerById(id)) } ?: 0f
 
     private fun Placement.withAlpha(value: Float): Placement = Placement(
-        left, top, size, value, rotation, capRatio, advances, widthAxis, heightAxis, tracking, weight, color, lineHeight, stretch, stretchX, effect, hidden, tiltX, tiltY, drop, lines, align
+        left, top, size, value, rotation, capRatio, advances, widthAxis, heightAxis, tracking, weight, color, lineHeight, stretch, stretchX, effect, hidden, tiltX, tiltY, drop, lines, align, groups
     )
 
     private fun fade(value: Float): Float {
@@ -2177,7 +2241,7 @@ class ClockFaceView(
 
     private fun Placement.hidden(): Placement = Placement(
         left, top, size, 0f, rotation, capRatio, advances, widthAxis, heightAxis, tracking, weight, color, lineHeight, stretch, stretchX, effect,
-        tiltX = tiltX, tiltY = tiltY, drop = drop, lines = lines, align = align
+        tiltX = tiltX, tiltY = tiltY, drop = drop, lines = lines, align = align, groups = groups
     )
 
     private fun frames(width: Float): Pair<Map<String, Placement>, Map<String, Placement>> {
@@ -2213,6 +2277,11 @@ class ClockFaceView(
     }
 
     private fun extentOf(id: String, placement: Placement, out: RectF, tight: Boolean = false) {
+        layerExtentOf(id, placement, out, tight)
+        mapGroups(placement, out)
+    }
+
+    private fun layerExtentOf(id: String, placement: Placement, out: RectF, tight: Boolean) {
         val layer = layerById(id)
         val stroke = layer?.let { if (it.stroke != null) it.strokeWidth else 0f } ?: 0f
         val badge = layer?.takeIf { it.badge != FaceBadge.NONE }
@@ -2353,9 +2422,13 @@ class ClockFaceView(
         width: Float,
         out: MutableMap<String, Placement>,
         hidden: Boolean = false,
-        align: FaceAlign = FaceAlign.START
+        align: FaceAlign = FaceAlign.START,
+        groups: List<GroupTransform> = emptyList(),
+        fade: Float = 1f
     ) {
         val off = hidden || node.placement.hidden
+        val nested = nestedGroups(node, left, top, width, groups)
+        val nestedFade = fade * (transformOf(node)?.alpha ?: 1f)
         when (node) {
             is LayerNode -> {
                 val (metrics, _, _, size) = leaf(node, width) ?: return
@@ -2364,7 +2437,7 @@ class ClockFaceView(
                     left = left,
                     top = top,
                     size = size,
-                    alpha = if (off) 0f else node.alpha,
+                    alpha = if (off) 0f else node.alpha * fade,
                     rotation = node.rotation,
                     capRatio = metrics.capRatio,
                     advances = metrics.advances,
@@ -2382,7 +2455,8 @@ class ClockFaceView(
                     tiltY = node.tiltY,
                     drop = metrics.drop,
                     lines = metrics.lines,
-                    align = align
+                    align = align,
+                    groups = groups
                 )
             }
 
@@ -2393,7 +2467,7 @@ class ClockFaceView(
                 node.children.forEach { child ->
                     val childBox = measure(child, width)
                     val y = top + box.offsetY + crossOffset((child as? LayerNode)?.align ?: node.align, base, childBox.height)
-                    place(child, x + child.placement.x * width, y + child.placement.y * width, width, out, off)
+                    place(child, x + child.placement.x * width, y + child.placement.y * width, width, out, off, groups = nested, fade = nestedFade)
                     x += childBox.width + node.gap * width
                 }
             }
@@ -2406,7 +2480,7 @@ class ClockFaceView(
                     val childBox = measure(child, width)
                     val childAlign = (child as? LayerNode)?.align ?: node.align
                     val x = left + box.offsetX + crossOffset(childAlign, base, childBox.width)
-                    place(child, x + child.placement.x * width, y + child.placement.y * width, width, out, off, childAlign)
+                    place(child, x + child.placement.x * width, y + child.placement.y * width, width, out, off, childAlign, nested, nestedFade)
                     y += childBox.height + node.gap * width
                 }
             }
@@ -2423,12 +2497,12 @@ class ClockFaceView(
                         FaceAlign.END -> boxWidth - box.width
                     }
                     val y = boxHeight?.let { (it - (box.height - box.descent)) / 2f } ?: 0f
-                    place(child, left + x + child.placement.x * width, top + y + child.placement.y * width, width, out, off, childAlign)
+                    place(child, left + x + child.placement.x * width, top + y + child.placement.y * width, width, out, off, childAlign, nested, nestedFade)
                 }
             } else {
                 node.children.forEach { child ->
                     val box = measure(child, width)
-                    place(child, left + stackLeft(child, box, width), top + child.placement.y * width, width, out, off, child.placement.anchor)
+                    place(child, left + stackLeft(child, box, width), top + child.placement.y * width, width, out, off, child.placement.anchor, nested, nestedFade)
                 }
             }
         }

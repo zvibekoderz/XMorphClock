@@ -54,7 +54,10 @@ internal fun LyricsCard(
     onOnlineChange: (Boolean) -> Unit,
     playing: NowPlayingLyrics?,
     onTuningChange: (NowPlayingLyrics, LyricsTuning) -> Unit,
-    onVersions: (NowPlayingLyrics) -> Unit
+    onVersions: (NowPlayingLyrics) -> Unit,
+    network: LyricsNetworkUiState,
+    onAllowNetwork: () -> Unit,
+    onStopNetwork: () -> Unit
 ) {
     var last by remember { mutableStateOf(playing) }
     if (playing != null) last = playing
@@ -71,6 +74,13 @@ internal fun LyricsCard(
                 Text(stringResource(R.string.setting_lyrics_online_summary), style = MaterialTheme.typography.bodySmall, color = OnInkMuted)
             }
             AppSwitch(selected = online, onSelect = onOnlineChange)
+        }
+        AnimatedVisibility(
+            visible = online && (network.allowed || playing?.networkBlocked == true),
+            enter = fadeIn(tween(240)) + expandVertically(tween(320)),
+            exit = fadeOut(tween(160)) + shrinkVertically(tween(280))
+        ) {
+            NetworkSection(network, onAllowNetwork, onStopNetwork)
         }
         AnimatedVisibility(
             visible = playing != null && (online || playing.origin == LyricsOrigin.PLAYER),
@@ -169,6 +179,42 @@ private fun SyncSection(playing: NowPlayingLyrics, onTuningChange: (LyricsTuning
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun NetworkSection(network: LyricsNetworkUiState, onAllow: () -> Unit, onStop: () -> Unit) {
+    val title = stringResource(if (network.allowed) R.string.lyrics_network_allowed else R.string.lyrics_network_blocked)
+    val summary = stringResource(
+        when {
+            network.allowed -> R.string.lyrics_network_allowed_summary
+            network.status == LyricsNetworkStatus.FAILED -> R.string.lyrics_network_failed
+            else -> R.string.lyrics_network_blocked_summary
+        }
+    )
+    val action = stringResource(
+        when {
+            network.allowed -> R.string.lyrics_network_stop
+            network.status == LyricsNetworkStatus.APPLYING -> R.string.lyrics_network_applying
+            else -> R.string.lyrics_network_allow
+        }
+    )
+    Row(
+        Modifier
+            .padding(start = 20.dp, end = 12.dp, bottom = 16.dp)
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Column(Modifier.weight(1f)) {
+            AnimatedContent(targetState = title, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) }, label = "networkTitle") { text ->
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = OnInk)
+            }
+            AnimatedContent(targetState = summary, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) }, label = "networkSummary") { text ->
+                Text(text, style = MaterialTheme.typography.bodySmall, color = OnInkMuted)
+            }
+        }
+        ActionButton(label = action, onClick = { if (network.allowed) onStop() else onAllow() })
     }
 }
 

@@ -2,6 +2,7 @@ package com.drdisagree.xmorphclock.data.repository
 
 import com.drdisagree.xmorphclock.data.mapper.LrcMuxJsonMapper
 import com.drdisagree.xmorphclock.data.source.LyricsContract
+import com.drdisagree.xmorphclock.data.source.LyricsNetworkStore
 import com.drdisagree.xmorphclock.data.source.LyricsStateSource
 import com.drdisagree.xmorphclock.data.source.LyricsTuningStore
 import com.drdisagree.xmorphclock.data.source.OnlineLyricsSource
@@ -20,8 +21,21 @@ import kotlinx.coroutines.withContext
 class LyricsRepositoryImpl(
     private val state: LyricsStateSource,
     private val store: LyricsTuningStore,
+    private val network: LyricsNetworkStore,
     private val remote: XposedServiceSource
 ) : LyricsRepository {
+
+    override val networkAllowed: Flow<Boolean> = network.allowed
+
+    override suspend fun allowNetwork(): Boolean = withContext(Dispatchers.IO) {
+        val applied = network.applyAndNotify()
+        if (applied) network.setAllowed(true)
+        applied
+    }
+
+    override suspend fun stopNetwork() = withContext(Dispatchers.IO) {
+        network.setAllowed(false)
+    }
 
     init {
         remote.addBindListener { remote.edit { it.putString(PrefKeys.LYRICS_TUNING, store.json) } }

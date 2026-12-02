@@ -63,6 +63,8 @@ fun SettingsScreen(
     LaunchedEffect(pendingImport) { if (pendingImport != null) lastImport = pendingImport }
     val shownImport = pendingImport ?: lastImport
     val lyricsVersions by viewModel.lyricsVersions.collectAsStateWithLifecycle()
+    val lyricsNetwork by viewModel.lyricsNetwork.collectAsStateWithLifecycle()
+    var confirmNetwork by rememberSaveable { mutableStateOf(false) }
     val exportItems = remember(state.ownPresets, state.ownPreviews) {
         state.ownPresets.map { preset -> PresetPickerItem(preset.style, state.ownPreviews[preset.style] ?: preset.face) }
     }
@@ -107,6 +109,14 @@ fun SettingsScreen(
             )
             PresetTransferDialog(transfer, viewModel::onTransferDismiss)
             LyricsVersionsDialog(lyricsVersions, viewModel::onPickLyricsVersion, viewModel::onLyricsVersionsDismiss)
+            LyricsNetworkDialog(
+                visible = confirmNetwork,
+                onConfirm = {
+                    confirmNetwork = false
+                    viewModel.onAllowLyricsNetwork()
+                },
+                onDismiss = { confirmNetwork = false }
+            )
         }
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -138,7 +148,10 @@ fun SettingsScreen(
             onOnlineChange = viewModel::onLyricsOnlineChange,
             playing = state.nowPlaying,
             onTuningChange = viewModel::onLyricsTuningChange,
-            onVersions = viewModel::onOpenLyricsVersions
+            onVersions = viewModel::onOpenLyricsVersions,
+            network = lyricsNetwork,
+            onAllowNetwork = { confirmNetwork = true },
+            onStopNetwork = viewModel::onStopLyricsNetwork
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingsTile(

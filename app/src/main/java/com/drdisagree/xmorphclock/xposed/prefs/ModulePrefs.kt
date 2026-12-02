@@ -94,6 +94,9 @@ object ModulePrefs {
     val isLyricsOnline: Boolean
         get() = boolean(PrefKeys.LYRICS_ONLINE, PrefKeys.DEFAULT_LYRICS_ONLINE)
 
+    val lyricsNetworkStamp: Long
+        get() = long(PrefKeys.LYRICS_NETWORK_STAMP, 0L)
+
     val lyricsTuning: Map<String, LyricsTuning>
         get() {
             val json = string(PrefKeys.LYRICS_TUNING)
