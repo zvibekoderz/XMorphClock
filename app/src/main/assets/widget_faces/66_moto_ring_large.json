@@ -1,0 +1,268 @@
+{
+  "name": "Moto Ring Large",
+  "category": "moto",
+  "span": 3,
+  "layers": [
+    {
+      "id": "ring",
+      "type": "GAUGE",
+      "format": "battery",
+      "color": "#FFFFFF",
+      "aspect": 1.0,
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "strokeWidth": 0.016,
+      "gaugeStart": 90,
+      "gaugeSweep": 360,
+      "change": "FADE",
+      "sleepStyle": "THIN",
+      "animKind": "sweep",
+      "animSpeed": 1.0,
+      "animAmount": 1.0
+    },
+    {
+      "id": "fx",
+      "type": "WEATHER_EFFECT",
+      "effectKind": "auto",
+      "color": "#FFFFFF",
+      "opacity": 0.25,
+      "aspect": 1.0,
+      "radius": 0.5,
+      "effectDensity": 0.8,
+      "effectSpeed": 0.4,
+      "change": "NONE",
+      "sleepStyle": "HIDE"
+    },
+    {
+      "id": "wicon",
+      "type": "WEATHER_ICON",
+      "font": "",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "change": "FADE",
+      "sleepStyle": "THIN",
+      "animKind": "float",
+      "animSpeed": 0.9,
+      "animAmount": 0.8
+    },
+    {
+      "id": "wtemp",
+      "type": "WEATHER_TEMP",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "THIN",
+      "animKind": "glow",
+      "animSpeed": 0.9,
+      "animAmount": 0.3
+    },
+    {
+      "id": "hours",
+      "type": "HOURS",
+      "font": "res:montserrat",
+      "weight": 300,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "tracking": 0.02,
+      "change": "ROLL",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "colon",
+      "type": "COLON",
+      "font": "res:montserrat",
+      "weight": 300,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "tracking": 0.02,
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "minutes",
+      "type": "MINUTES",
+      "font": "res:montserrat",
+      "weight": 300,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "tracking": 0.02,
+      "change": "ROLL",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "date",
+      "type": "DATE",
+      "format": "EEE d MMM",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 500,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "caps": true,
+      "tracking": 0.06,
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "NONE"
+    }
+  ],
+  "large": {
+    "stack": {
+      "width": 0.576,
+      "height": 0.576,
+      "children": [
+        {
+          "layer": "ring",
+          "size": 0.576,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "fx",
+          "size": 0.576,
+          "anchor": "CENTER"
+        },
+        {
+          "column": {
+            "gap": 0.035,
+            "align": "CENTER",
+            "children": [
+              {
+                "row": {
+                  "gap": 0.008,
+                  "align": "CENTER",
+                  "children": [
+                    {
+                      "layer": "wicon",
+                      "size": 0.0357
+                    },
+                    {
+                      "layer": "wtemp",
+                      "size": 0.0444
+                    }
+                  ]
+                }
+              },
+              {
+                "row": {
+                  "gap": 0.002,
+                  "align": "CENTER",
+                  "children": [
+                    {
+                      "layer": "hours",
+                      "size": 0.138
+                    },
+                    {
+                      "layer": "colon",
+                      "size": 0.113
+                    },
+                    {
+                      "layer": "minutes",
+                      "size": 0.138
+                    }
+                  ]
+                }
+              },
+              {
+                "layer": "date",
+                "size": 0.0368
+              }
+            ]
+          },
+          "y": -0.02,
+          "anchor": "CENTER"
+        }
+      ]
+    },
+    "x": 0.5,
+    "anchor": "CENTER"
+  },
+  "small": {
+    "stack": {
+      "width": 0.3571,
+      "height": 0.3571,
+      "children": [
+        {
+          "layer": "ring",
+          "size": 0.3571,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "fx",
+          "size": 0.3571,
+          "anchor": "CENTER"
+        },
+        {
+          "column": {
+            "gap": 0.0217,
+            "align": "CENTER",
+            "children": [
+              {
+                "row": {
+                  "gap": 0.005,
+                  "align": "CENTER",
+                  "children": [
+                    {
+                      "layer": "wicon",
+                      "size": 0.0221
+                    },
+                    {
+                      "layer": "wtemp",
+                      "size": 0.0275
+                    }
+                  ]
+                }
+              },
+              {
+                "row": {
+                  "gap": 0.0012,
+                  "align": "CENTER",
+                  "children": [
+                    {
+                      "layer": "hours",
+                      "size": 0.0856
+                    },
+                    {
+                      "layer": "colon",
+                      "size": 0.0701
+                    },
+                    {
+                      "layer": "minutes",
+                      "size": 0.0856
+                    }
+                  ]
+                }
+              },
+              {
+                "layer": "date",
+                "size": 0.0228
+              }
+            ]
+          },
+          "y": -0.0124,
+          "anchor": "CENTER"
+        }
+      ]
+    },
+    "x": 0.5,
+    "anchor": "CENTER"
+  }
+}

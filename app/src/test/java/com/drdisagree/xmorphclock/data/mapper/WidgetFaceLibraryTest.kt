@@ -1,6 +1,7 @@
 package com.drdisagree.xmorphclock.data.mapper
 
 import com.drdisagree.xmorphclock.domain.model.ClockFace
+import com.drdisagree.xmorphclock.domain.model.FaceLayerType
 import com.drdisagree.xmorphclock.domain.model.FaceNode
 import com.drdisagree.xmorphclock.domain.model.FacePreset
 import com.drdisagree.xmorphclock.domain.model.LayerNode
@@ -63,6 +64,7 @@ class WidgetFaceLibraryTest {
             "Moto Beyond 3x2",
             "Moto Clean",
             "Moto Car Weather",
+            "Moto Ring Large",
             "Moto FX · Rain",
             "Moto FX · Snow",
             "Moto FX · Wind",
@@ -71,6 +73,24 @@ class WidgetFaceLibraryTest {
         ).forEach { expected ->
             assertTrue("missing widget '$expected' in $names", names.contains(expected))
         }
+    }
+
+    /** The big ring widget is a round, three cell wide widget with Motorola's battery arc. */
+    @Test
+    fun motoRingLargeIsARoundWidget() {
+        val face = widgets.map { ClockFaceJsonMapper.fromJson(it.readText())!! }
+            .first { it.name == "Moto Ring Large" }
+        assertEquals(3, face.span)
+        val large = face.large as StackNode
+        assertEquals(0.576f, large.width!!, 0.0001f)
+        assertEquals(0.576f, large.height!!, 0.0001f)
+        val ring = face.layers.first { it.id == "ring" }
+        assertEquals(FaceLayerType.GAUGE, ring.type)
+        assertEquals(90f, ring.gaugeStart, 0.0001f)
+        assertEquals(360f, ring.gaugeSweep, 0.0001f)
+        val small = face.small as StackNode
+        assertEquals(0.3571f, small.width!!, 0.0001f)
+        assertEquals(0.3571f, small.height!!, 0.0001f)
     }
 
     /** Every clock style of the Motorola port has to exist as well. */
