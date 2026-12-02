@@ -275,6 +275,7 @@ class ClockFaceView(
     private val groupMatrix = Matrix()
     private val groupStep = Matrix()
     private val boundsMatrix = Matrix()
+    private val groupBoundsMatrix = Matrix()
     private val tiltCamera = Camera()
     private val tiltCorners = FloatArray(TILT_POINTS)
     private val inverseMatrix = Matrix()
@@ -1891,6 +1892,11 @@ class ClockFaceView(
         matrix.postScale(scale, scale)
         if (!layer.isShape && (placement.stretch != 1f || placement.stretchX != 1f)) {
             matrix.postScale(placement.stretchX, placement.stretch)
+        }
+        // A turned or tilted group wraps the layer, so it comes first.
+        if (placement.groups.isNotEmpty()) {
+            groupInto(groupBoundsMatrix, placement.groups)
+            matrix.preConcat(groupBoundsMatrix)
         }
 
         val points = if (layer.isHand) handPoints(layer, placement) else localBox(layer, placement, widthRatio, lines)
