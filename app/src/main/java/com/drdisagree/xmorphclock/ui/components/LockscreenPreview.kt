@@ -1,6 +1,5 @@
 package com.drdisagree.xmorphclock.ui.components
 
-import android.graphics.RectF
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.drdisagree.xmorphclock.domain.model.ClockFace
+import com.drdisagree.xmorphclock.domain.model.FloatRect
 import com.drdisagree.xmorphclock.ui.theme.DarkPalette
 import com.drdisagree.xmorphclock.ui.theme.Hairline
 import com.drdisagree.xmorphclock.ui.theme.Ink
@@ -41,7 +41,7 @@ fun LockscreenPreview(
     sleepProgress: () -> Float = { 0f },
     cornerRadius: Dp = 32.dp,
     showWallpaper: Boolean = true,
-    onExtents: ((Map<String, RectF>) -> Unit)? = null,
+    onExtents: ((Map<String, FloatRect>) -> Unit)? = null,
     animateChanges: Boolean = true,
     overlay: @Composable BoxScope.() -> Unit = {}
 ) {

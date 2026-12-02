@@ -61,6 +61,8 @@ class WidgetFaceLibraryTest {
             "Moto Weather Glance",
             "Moto Adapt",
             "Moto Beyond 3x2",
+            "Moto Clean",
+            "Moto Car Weather",
             "Moto FX · Rain",
             "Moto FX · Snow",
             "Moto FX · Wind",
@@ -68,6 +70,22 @@ class WidgetFaceLibraryTest {
             "Moto FX · Storm"
         ).forEach { expected ->
             assertTrue("missing widget '$expected' in $names", names.contains(expected))
+        }
+    }
+
+    /** Every clock style of the Motorola port has to exist as well. */
+    @Test
+    fun motoClocksArePresent() {
+        val names = clocks.mapNotNull { ClockFaceJsonMapper.fromJson(it.readText())?.name }
+        listOf(
+            "Moto Classic",
+            "Moto Beyond",
+            "Moto Adapt",
+            "Moto Ring",
+            "Moto Weather Mini",
+            "Moto Analog"
+        ).forEach { expected ->
+            assertTrue("missing clock '$expected' in $names", names.contains(expected))
         }
     }
 

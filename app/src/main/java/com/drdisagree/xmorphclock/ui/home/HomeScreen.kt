@@ -1,6 +1,5 @@
 package com.drdisagree.xmorphclock.ui.home
 
-import android.graphics.RectF
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -102,6 +101,7 @@ import com.drdisagree.xmorphclock.domain.model.EditScope
 import com.drdisagree.xmorphclock.domain.model.ElementKind
 import com.drdisagree.xmorphclock.domain.model.FaceGrid
 import com.drdisagree.xmorphclock.domain.model.FacePreset
+import com.drdisagree.xmorphclock.domain.model.FloatRect
 import com.drdisagree.xmorphclock.domain.model.ItemState
 import com.drdisagree.xmorphclock.domain.model.ModuleStatus
 import com.drdisagree.xmorphclock.engine.FaceColors
@@ -607,7 +607,7 @@ private fun HomePreview(state: HomeUiState, viewModel: HomeViewModel) {
     }
     val large by animateFloatAsState(if (showLarge) 1f else 0f, spec, label = "large")
     val sleep by animateFloatAsState(if (state.previewMode == PreviewMode.AOD) 1f else 0f, spec, label = "sleep")
-    var extents by remember { mutableStateOf(emptyMap<String, RectF>()) }
+    var extents by remember { mutableStateOf(emptyMap<String, FloatRect>()) }
     LockscreenPreview(
         face = state.preview,
         modifier = Modifier.fillMaxSize(),

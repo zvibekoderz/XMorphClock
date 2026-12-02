@@ -1,6 +1,5 @@
 package com.drdisagree.xmorphclock.ui.home
 
-import android.graphics.RectF
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,14 +25,20 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.drdisagree.xmorphclock.domain.editor.FaceComposer
 import com.drdisagree.xmorphclock.domain.model.Composition
+import com.drdisagree.xmorphclock.domain.model.FloatRect
 import com.drdisagree.xmorphclock.domain.model.ItemBounds
 import com.drdisagree.xmorphclock.ui.theme.OnInk
-import kotlin.math.hypot
 import kotlin.math.roundToInt
 
+/**
+ * Selection boxes for the items shown in the live preview.
+ *
+ * The boxes use the painted bounds reported by the clock view, so they sit exactly on the
+ * content they belong to. Touching stays forgiving through a separate slack value.
+ */
 @Composable
 fun BoxScope.ItemOverlay(
-    extents: Map<String, RectF>,
+    extents: Map<String, FloatRect>,
     composition: Composition,
     selected: Int?,
     focused: String?,
@@ -47,18 +52,24 @@ fun BoxScope.ItemOverlay(
     singles: Set<Int> = emptySet()
 ) {
     val density = LocalDensity.current
-    val pad = with(density) { BOX_PAD.toPx() }
     val slack = with(density) { ITEM_TOUCH.toPx() }
     val layersOf = composition.items.associate { item ->
         item.id to extents.filterKeys { id -> if (item.clock) FaceComposer.isClockLayer(id) else FaceComposer.itemOf(id) == item.id }
     }
     val boxes = layersOf.mapNotNull { (id, layers) ->
-        layers.values.union()?.let { id to RectF(it.left - pad, it.top - pad, it.right + pad, it.bottom + pad) }
+        FloatRect.union(layers.values)?.let { id to it }
     }.toMap()
     val measured = if (unit > 0f) layersOf.mapNotNull { (id, layers) ->
-        layers.values.union()?.let { id to ItemBounds((it.left - frameLeft) / unit, (it.top - frameTop) / unit, (it.right - frameLeft) / unit, (it.bottom - frameTop) / unit) }
+        FloatRect.union(layers.values)?.let {
+            id to ItemBounds(
+                (it.left - frameLeft) / unit,
+                (it.top - frameTop) / unit,
+                (it.right - frameLeft) / unit,
+                (it.bottom - frameTop) / unit
+            )
+        }
     }.toMap() else emptyMap()
-    val maxY = if (unit > 0f) (height - frameTop) / unit else 0f
+    val maxY = if (unit > 0f) (height - frameTop - frameLeft) / unit else 0f
     LaunchedEffect(measured, maxY) { onMeasured(measured, maxY) }
     val currentBoxes by rememberUpdatedState(boxes)
     val currentLayers by rememberUpdatedState(layersOf)
@@ -70,7 +81,7 @@ fun BoxScope.ItemOverlay(
 
     fun itemAt(position: Offset): Int? = currentBoxes.entries
         .filter { it.value.contains(position.x, position.y) }
-        .minByOrNull { it.value.width() * it.value.height() }?.key
+        .minByOrNull { it.value.width * it.value.height }?.key
 
     Box(
         Modifier
@@ -84,8 +95,8 @@ fun BoxScope.ItemOverlay(
                         hit in currentSingles -> Unit
                         else -> {
                             val stack = currentLayers[hit].orEmpty().entries
-                                .filter { distance(it.value, position) <= slack }
-                                .sortedBy { it.value.width() * it.value.height() }
+                                .filter { it.value.distanceTo(position.x, position.y) <= slack }
+                                .sortedBy { it.value.width * it.value.height }
                                 .map { it.key }
                             val index = stack.indexOf(currentFocused)
                             currentFocus(hit, if (index < 0) stack.firstOrNull() else stack.getOrNull(index + 1))
@@ -99,13 +110,13 @@ fun BoxScope.ItemOverlay(
 }
 
 @Composable
-private fun ItemBox(rect: RectF, selected: Boolean) {
+private fun ItemBox(rect: FloatRect, selected: Boolean) {
     val density = LocalDensity.current
     val spec = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
     val x by animateFloatAsState(rect.left, spec, label = "itemLeft")
     val y by animateFloatAsState(rect.top, spec, label = "itemTop")
-    val boxWidth by animateFloatAsState(rect.width(), spec, label = "itemWidth")
-    val boxHeight by animateFloatAsState(rect.height(), spec, label = "itemHeight")
+    val boxWidth by animateFloatAsState(rect.width, spec, label = "itemWidth")
+    val boxHeight by animateFloatAsState(rect.height, spec, label = "itemHeight")
     val border by animateColorAsState(OnInk.copy(alpha = if (selected) SELECTED_BORDER else IDLE_BORDER), label = "itemBorder")
     val fill by animateColorAsState(OnInk.copy(alpha = if (selected) SELECTED_FILL else 0f), label = "itemFill")
     val shape = RoundedCornerShape(with(density) { minOf(BOX_RADIUS.toPx(), minOf(boxWidth, boxHeight) * CORNER_RATIO).toDp() })
@@ -120,29 +131,17 @@ private fun ItemBox(rect: RectF, selected: Boolean) {
 }
 
 @Composable
-private fun FocusRing(rect: RectF) {
+private fun FocusRing(rect: FloatRect) {
     val density = LocalDensity.current
     val shape = RoundedCornerShape(ITEM_RADIUS)
     Box(
         Modifier
             .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
-            .size(with(density) { rect.width().toDp() }, with(density) { rect.height().toDp() })
+            .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
             .border(BORDER_WIDTH, OnInk.copy(alpha = SELECTED_BORDER), shape)
     )
 }
 
-private fun Collection<RectF>.union(): RectF? {
-    if (isEmpty()) return null
-    return RectF(minOf { it.left }, minOf { it.top }, maxOf { it.right }, maxOf { it.bottom })
-}
-
-private fun distance(rect: RectF, position: Offset): Float {
-    val dx = maxOf(rect.left - position.x, 0f, position.x - rect.right)
-    val dy = maxOf(rect.top - position.y, 0f, position.y - rect.bottom)
-    return hypot(dx, dy)
-}
-
-private val BOX_PAD = 6.dp
 private val ITEM_TOUCH = 8.dp
 private val ITEM_RADIUS = 14.dp
 private val BOX_RADIUS = 18.dp

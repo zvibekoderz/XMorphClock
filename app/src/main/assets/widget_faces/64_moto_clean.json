@@ -1,0 +1,233 @@
+{
+  "name": "Moto Clean",
+  "category": "moto",
+  "span": 2,
+  "layers": [
+    {
+      "id": "fx",
+      "type": "WEATHER_EFFECT",
+      "effectKind": "auto",
+      "color": "#FFFFFF",
+      "opacity": 0.3,
+      "aspect": 1.9,
+      "radius": 0.5,
+      "effectDensity": 0.8,
+      "effectSpeed": 0.35,
+      "change": "NONE",
+      "sleepStyle": "HIDE"
+    },
+    {
+      "id": "wicon",
+      "type": "WEATHER_ICON",
+      "font": "",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "change": "FADE",
+      "sleepStyle": "THIN",
+      "animKind": "float",
+      "animSpeed": 0.8,
+      "animAmount": 0.7
+    },
+    {
+      "id": "wtemp",
+      "type": "WEATHER_TEMP",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "THIN",
+      "animKind": "glow",
+      "animSpeed": 0.8,
+      "animAmount": 0.3
+    },
+    {
+      "id": "hours",
+      "type": "HOURS",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "ROLL",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "colon",
+      "type": "COLON",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "minutes",
+      "type": "MINUTES",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "ROLL",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "date",
+      "type": "DATE",
+      "format": "EEE, MMM d",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 500,
+      "width": 100,
+      "height": 700,
+      "color": "#A6FFFFFF",
+      "shadow": 0.45,
+      "caps": true,
+      "change": "FADE",
+      "sleepStyle": "NONE"
+    }
+  ],
+  "large": {
+    "stack": {
+      "width": 0.44,
+      "height": 0.2,
+      "children": [
+        {
+          "layer": "fx",
+          "size": 0.44,
+          "anchor": "CENTER"
+        },
+        {
+          "row": {
+            "gap": 0.012,
+            "align": "CENTER",
+            "children": [
+              {
+                "layer": "wicon",
+                "size": 0.045
+              },
+              {
+                "layer": "wtemp",
+                "size": 0.0409
+              }
+            ]
+          },
+          "x": 0.5,
+          "y": 0.0212,
+          "anchor": "CENTER"
+        },
+        {
+          "row": {
+            "gap": 0.004,
+            "align": "CENTER",
+            "children": [
+              {
+                "layer": "hours",
+                "size": 0.082
+              },
+              {
+                "layer": "colon",
+                "size": 0.082
+              },
+              {
+                "layer": "minutes",
+                "size": 0.082
+              }
+            ]
+          },
+          "x": 0.5,
+          "y": 0.0972,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "date",
+          "size": 0.0236,
+          "x": 0.5,
+          "y": 0.1646,
+          "anchor": "CENTER"
+        }
+      ]
+    },
+    "x": 0.5,
+    "anchor": "CENTER"
+  },
+  "small": {
+    "stack": {
+      "width": 0.2728,
+      "height": 0.124,
+      "children": [
+        {
+          "layer": "fx",
+          "size": 0.2728,
+          "anchor": "CENTER"
+        },
+        {
+          "row": {
+            "gap": 0.0074,
+            "align": "CENTER",
+            "children": [
+              {
+                "layer": "wicon",
+                "size": 0.0279
+              },
+              {
+                "layer": "wtemp",
+                "size": 0.0254
+              }
+            ]
+          },
+          "x": 0.5,
+          "y": 0.0131,
+          "anchor": "CENTER"
+        },
+        {
+          "row": {
+            "gap": 0.0025,
+            "align": "CENTER",
+            "children": [
+              {
+                "layer": "hours",
+                "size": 0.0508
+              },
+              {
+                "layer": "colon",
+                "size": 0.0508
+              },
+              {
+                "layer": "minutes",
+                "size": 0.0508
+              }
+            ]
+          },
+          "x": 0.5,
+          "y": 0.0603,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "date",
+          "size": 0.0146,
+          "x": 0.5,
+          "y": 0.1021,
+          "anchor": "CENTER"
+        }
+      ]
+    },
+    "x": 0.5,
+    "anchor": "CENTER"
+  }
+}

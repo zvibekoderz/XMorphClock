@@ -53,6 +53,7 @@ import com.drdisagree.xmorphclock.domain.model.FaceOverflow
 import com.drdisagree.xmorphclock.domain.model.FaceNode
 import com.drdisagree.xmorphclock.domain.model.FaceTextEffect
 import com.drdisagree.xmorphclock.domain.model.FaceTile
+import com.drdisagree.xmorphclock.domain.model.FloatRect
 import com.drdisagree.xmorphclock.domain.model.LayerNode
 import com.drdisagree.xmorphclock.domain.model.MediaAction
 import com.drdisagree.xmorphclock.domain.model.RowNode
@@ -1829,6 +1830,67 @@ class ClockFaceView(
             if (placement.alpha <= 0f && (!includeHidden || layer.id !in shown)) return@mapIndexedNotNull null
             layer.id to boundsOf(placement)
         }.toMap()
+    }
+
+    /**
+     * Bounds of the pixels each layer actually paints, following rotation, tilt, stretch,
+     * wrapped lines and layer animations.
+     *
+     * The live preview draws its selection boxes from these, so a box always sits on the
+     * content it belongs to instead of on the unrotated layout box.
+     */
+    fun renderedRects(): Map<String, FloatRect> {
+        val width = width.toFloat()
+        if (width <= 0f) return emptyMap()
+        val now = SystemClock.uptimeMillis()
+        return face.layers.mapIndexedNotNull { index, layer ->
+            val placement = placement(index, width) ?: return@mapIndexedNotNull null
+            if (placement.alpha <= 0f) return@mapIndexedNotNull null
+            layer.id to renderedRect(layer, placement, now)
+        }.toMap()
+    }
+
+    private fun renderedRect(layer: FaceLayer, placement: Placement, now: Long): FloatRect {
+        val widthRatio = placement.advances.sum()
+        val lines = placement.lines.coerceAtLeast(1)
+        val descent = if (layer.isTime || layer.isShape) 0f else placement.size * TEXT_DESCENT
+        val boxWidth = widthRatio * placement.stretchX * placement.size
+        val boxHeight = placement.capRatio * placement.stretch * placement.size *
+            (placement.lineHeight * lines + WRAP_GAP * (lines - 1)) + descent
+        val left = placement.left
+        val top = placement.top
+        val baseline = placement.top + placement.size * placement.stretch *
+            (placement.capRatio * (placement.lineHeight + 1f) / 2f - placement.drop)
+        val pivotX = left + boxWidth / 2f
+        val pivotY = baseline - placement.capRatio * placement.stretch * placement.size / 2f
+        val matrix = Matrix()
+        if (placement.rotation != 0f) matrix.setRotate(placement.rotation, pivotX, pivotY)
+        if (placement.tiltX != 0f || placement.tiltY != 0f) {
+            tiltInto(tiltMatrix, placement.tiltX, placement.tiltY, pivotX, pivotY, max(boxWidth, boxHeight))
+            matrix.preConcat(tiltMatrix)
+        }
+        val anim = animOf(layer, now, placement.size)
+        if (anim.active) {
+            if (anim.scale != 1f) matrix.preScale(anim.scale, anim.scale, pivotX, pivotY)
+            if (anim.rotation != 0f) matrix.preRotate(anim.rotation, pivotX, pivotY)
+            if (anim.dx != 0f || anim.dy != 0f) matrix.preTranslate(anim.dx, anim.dy)
+        }
+        val corners = FloatArray(8)
+        corners[0] = left
+        corners[1] = top
+        corners[2] = left + boxWidth
+        corners[3] = top
+        corners[4] = left + boxWidth
+        corners[5] = top + boxHeight
+        corners[6] = left
+        corners[7] = top + boxHeight
+        matrix.mapPoints(corners)
+        return FloatRect(
+            left = minOf(corners[0], corners[2], corners[4], corners[6]),
+            top = minOf(corners[1], corners[3], corners[5], corners[7]),
+            right = maxOf(corners[0], corners[2], corners[4], corners[6]),
+            bottom = maxOf(corners[1], corners[3], corners[5], corners[7])
+        )
     }
 
     fun missingLayerRects(): Map<String, RectF> {

@@ -1,0 +1,267 @@
+{
+  "name": "Moto Analog",
+  "category": "moto",
+  "span": 2,
+  "layers": [
+    {
+      "id": "m12",
+      "type": "TEXT",
+      "format": "12",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 300,
+      "width": 100,
+      "height": 700,
+      "color": "#A6FFFFFF",
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "m3",
+      "type": "TEXT",
+      "format": "3",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 300,
+      "width": 100,
+      "height": 700,
+      "color": "#A6FFFFFF",
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "m6",
+      "type": "TEXT",
+      "format": "6",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 300,
+      "width": 100,
+      "height": 700,
+      "color": "#A6FFFFFF",
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "m9",
+      "type": "TEXT",
+      "format": "9",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 300,
+      "width": 100,
+      "height": 700,
+      "color": "#A6FFFFFF",
+      "change": "FADE",
+      "sleepStyle": "THIN"
+    },
+    {
+      "id": "date",
+      "type": "DATE",
+      "format": "EEE, MMM d",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 500,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "caps": true,
+      "change": "FADE",
+      "sleepStyle": "NONE"
+    },
+    {
+      "id": "wicon",
+      "type": "WEATHER_ICON",
+      "font": "",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "change": "FADE",
+      "sleepStyle": "THIN",
+      "animKind": "float",
+      "animSpeed": 0.8,
+      "animAmount": 0.7
+    },
+    {
+      "id": "wtemp",
+      "type": "WEATHER_TEMP",
+      "font": "res:montserrat",
+      "weight": 500,
+      "sleepWeight": 250,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "shadow": 0.45,
+      "change": "FADE",
+      "sleepStyle": "THIN",
+      "animKind": "glow",
+      "animSpeed": 0.8,
+      "animAmount": 0.3
+    },
+    {
+      "id": "hour",
+      "type": "HAND_HOUR",
+      "weight": 600,
+      "sleepWeight": 300,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "change": "NONE",
+      "sleepStyle": "THIN",
+      "handLength": 0.4
+    },
+    {
+      "id": "minute",
+      "type": "HAND_MINUTE",
+      "weight": 300,
+      "sleepWeight": 180,
+      "width": 100,
+      "height": 700,
+      "color": "#FFFFFF",
+      "change": "NONE",
+      "sleepStyle": "THIN",
+      "handLength": 0.6
+    }
+  ],
+  "large": {
+    "stack": {
+      "children": [
+        {
+          "layer": "m12",
+          "size": 0.052,
+          "x": 0.5,
+          "y": 0.036,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "m3",
+          "size": 0.052,
+          "x": 0.775,
+          "y": 0.264,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "m6",
+          "size": 0.052,
+          "x": 0.5,
+          "y": 0.492,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "m9",
+          "size": 0.052,
+          "x": 0.225,
+          "y": 0.264,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "hour",
+          "size": 0.56,
+          "x": 0.5,
+          "y": 0.264,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "minute",
+          "size": 0.56,
+          "x": 0.5,
+          "y": 0.264,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "date",
+          "size": 0.0324,
+          "x": 0.5,
+          "y": 0.606,
+          "anchor": "CENTER"
+        },
+        {
+          "row": {
+            "gap": 0.01,
+            "align": "CENTER",
+            "children": [
+              {
+                "layer": "wicon",
+                "size": 0.034
+              },
+              {
+                "layer": "wtemp",
+                "size": 0.0309
+              }
+            ]
+          },
+          "x": 0.5,
+          "y": 0.688,
+          "anchor": "CENTER"
+        }
+      ]
+    },
+    "x": 0.5,
+    "anchor": "CENTER"
+  },
+  "small": {
+    "stack": {
+      "children": [
+        {
+          "layer": "m12",
+          "size": 0.026,
+          "x": 0.13,
+          "y": 0.014,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "m6",
+          "size": 0.026,
+          "x": 0.13,
+          "y": 0.194,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "hour",
+          "size": 0.28,
+          "x": 0.13,
+          "y": 0.104,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "minute",
+          "size": 0.28,
+          "x": 0.13,
+          "y": 0.104,
+          "anchor": "CENTER"
+        },
+        {
+          "layer": "date",
+          "size": 0.0243,
+          "x": 0.44,
+          "y": 0.062,
+          "anchor": "CENTER"
+        },
+        {
+          "row": {
+            "gap": 0.006,
+            "align": "CENTER",
+            "children": [
+              {
+                "layer": "wicon",
+                "size": 0.024
+              },
+              {
+                "layer": "wtemp",
+                "size": 0.0218
+              }
+            ]
+          },
+          "x": 0.44,
+          "y": 0.132,
+          "anchor": "CENTER"
+        }
+      ]
+    },
+    "x": 0.5,
+    "anchor": "CENTER"
+  }
+}
