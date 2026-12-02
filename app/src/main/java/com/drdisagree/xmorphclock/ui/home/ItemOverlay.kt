@@ -70,7 +70,7 @@ fun BoxScope.ItemOverlay(
             )
         }
     }.toMap() else emptyMap()
-    val maxY = if (unit > 0f) (height - frameTop - frameLeft) / unit else 0f
+    val maxY = if (unit > 0f) (height - frameTop) / unit else 0f
     LaunchedEffect(measured, maxY) { onMeasured(measured, maxY) }
     val currentBoxes by rememberUpdatedState(boxes)
     val currentLayers by rememberUpdatedState(layersOf)

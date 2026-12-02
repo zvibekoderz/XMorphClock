@@ -1834,11 +1834,12 @@ class ClockFaceView(
     }
 
     /**
-     * Bounds of the pixels each layer actually paints, following rotation, tilt, stretch,
-     * wrapped lines and layer animations.
+     * Bounds of the pixels each layer actually paints.
      *
      * The live preview draws its selection boxes from these, so a box always sits on the
-     * content it belongs to instead of on the unrotated layout box.
+     * content it belongs to instead of on the unrotated layout box. The transform is the
+     * same chain the renderer uses, so a turned, tilted, stretched or animated layer is
+     * covered exactly.
      */
     fun renderedRects(): Map<String, FloatRect> {
         val width = width.toFloat()
@@ -1854,21 +1855,18 @@ class ClockFaceView(
     private fun renderedRect(layer: FaceLayer, placement: Placement, now: Long): FloatRect {
         val widthRatio = placement.advances.sum()
         val lines = placement.lines.coerceAtLeast(1)
-        val descent = if (layer.isTime || layer.isShape) 0f else placement.size * TEXT_DESCENT
-        val boxWidth = widthRatio * placement.stretchX * placement.size
-        val boxHeight = placement.capRatio * placement.stretch * placement.size *
-            (placement.lineHeight * lines + WRAP_GAP * (lines - 1)) + descent
-        val left = placement.left
-        val top = placement.top
+        val scale = placement.size / BASE_SIZE
         val baseline = placement.top + placement.size * placement.stretch *
             (placement.capRatio * (placement.lineHeight + 1f) / 2f - placement.drop)
-        val pivotX = left + boxWidth / 2f
-        val pivotY = baseline - placement.capRatio * placement.stretch * placement.size / 2f
-        // The renderer turns and tilts the canvas, so the painted pixels leave the layout box.
-        val turned = LayerBounds.rotated(LayerBounds.box(left, top, boxWidth, boxHeight), placement.rotation, pivotX, pivotY)
+        // The renderer turns and scales around these, in its own 200 unit space.
+        val pivotX = widthRatio * placement.stretchX * placement.size / 2f
+        val pivotY = -placement.size * placement.capRatio * placement.stretch / 2f
+
         val matrix = Matrix()
+        matrix.setTranslate(placement.left, baseline)
+        if (placement.rotation != 0f) matrix.postRotate(placement.rotation, pivotX, pivotY)
         if (placement.tiltX != 0f || placement.tiltY != 0f) {
-            tiltInto(tiltMatrix, placement.tiltX, placement.tiltY, pivotX, pivotY, max(boxWidth, boxHeight))
+            tiltInto(tiltMatrix, placement.tiltX, placement.tiltY, pivotX, pivotY, max(pivotX, -pivotY) * 2f)
             matrix.postConcat(tiltMatrix)
         }
         val anim = animOf(layer, now, placement.size)
@@ -1877,21 +1875,51 @@ class ClockFaceView(
             if (anim.rotation != 0f) matrix.postRotate(anim.rotation, pivotX, pivotY)
             if (anim.dx != 0f || anim.dy != 0f) matrix.postTranslate(anim.dx, anim.dy)
         }
-        val corners = FloatArray(8)
-        corners[0] = turned.left
-        corners[1] = turned.top
-        corners[2] = turned.right
-        corners[3] = turned.top
-        corners[4] = turned.right
-        corners[5] = turned.bottom
-        corners[6] = turned.left
-        corners[7] = turned.bottom
-        matrix.mapPoints(corners)
-        return FloatRect(
-            left = minOf(corners[0], corners[2], corners[4], corners[6]),
-            top = minOf(corners[1], corners[3], corners[5], corners[7]),
-            right = maxOf(corners[0], corners[2], corners[4], corners[6]),
-            bottom = maxOf(corners[1], corners[3], corners[5], corners[7])
+        matrix.postScale(scale, scale)
+        if (!layer.isShape && (placement.stretch != 1f || placement.stretchX != 1f)) {
+            matrix.postScale(placement.stretchX, placement.stretch)
+        }
+
+        val points = if (layer.isHand) handPoints(layer, placement) else localBox(layer, placement, widthRatio, lines)
+        matrix.mapPoints(points)
+        return LayerBounds.envelope(points)
+    }
+
+    /**
+     * The box a layer covers in the renderer's own 200 unit space, before it is scaled to
+     * the view. Text hangs above its first baseline, wrapped lines stack downwards.
+     */
+    private fun localBox(layer: FaceLayer, placement: Placement, widthRatio: Float, lines: Int): FloatArray {
+        val stretch = if (layer.isShape) 1f else placement.stretch
+        val descent = if (layer.isTime || layer.isShape) 0f else BASE_SIZE * TEXT_DESCENT / stretch
+        return LayerBounds.localBox(
+            placement.capRatio, widthRatio, lines, placement.lineHeight, descent, WRAP_GAP, BASE_SIZE
+        )
+    }
+
+    /**
+     * The two ends of a clock hand, as the renderer paints it: a line from the pivot to the
+     * tip, thickened by the stroke width.
+     */
+    private fun handPoints(layer: FaceLayer, placement: Placement): FloatArray {
+        val minute = handMinute
+        val angle = if (layer.type == FaceLayerType.HAND_HOUR) {
+            ((handHour % HOURS_ON_DIAL) + minute / MINUTES_PER_HOUR) * DEGREES_PER_HOUR
+        } else {
+            minute * DEGREES_PER_MINUTE
+        }
+        val centerX = BASE_SIZE / 2f
+        val centerY = -BASE_SIZE / 2f
+        val length = BASE_SIZE * layer.handLength
+        val segment = LayerBounds.rotate(
+            floatArrayOf(centerX, centerY, centerX, centerY - length), angle, centerX, centerY
+        )
+        val stroke = BASE_SIZE * HAND_THICKNESS * placement.weight / MAX_WEIGHT / 2f
+        return floatArrayOf(
+            segment[0] - stroke, segment[1] - stroke,
+            segment[2] - stroke, segment[3] - stroke,
+            segment[0] + stroke, segment[1] + stroke,
+            segment[2] + stroke, segment[3] + stroke
         )
     }
 

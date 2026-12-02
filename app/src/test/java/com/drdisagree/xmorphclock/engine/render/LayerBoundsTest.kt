@@ -66,4 +66,54 @@ class LayerBoundsTest {
         assertEquals(30f, union.right, 0f)
         assertEquals(15f, union.bottom, 0f)
     }
+
+    /** A single line of text sits above its baseline and reaches down by its descent. */
+    @Test
+    fun oneLineHangsAboveItsBaseline() {
+        val points = LayerBounds.localBox(
+            capRatio = 0.7f,
+            widthRatio = 1.2f,
+            lines = 1,
+            lineHeight = 1f,
+            descent = 20f,
+            wrapGap = 0.1f
+        )
+        assertEquals(0f, points[0], 0f)
+        assertEquals(-140f, points[1], 0.001f)
+        assertEquals(240f, points[2], 0.001f)
+        assertEquals(20f, points[7], 0.001f)
+    }
+
+    /** Wrapped lines stack below the first baseline. */
+    @Test
+    fun wrappedLinesStackDownwards() {
+        val points = LayerBounds.localBox(
+            capRatio = 0.5f,
+            widthRatio = 1f,
+            lines = 3,
+            lineHeight = 1f,
+            descent = 0f,
+            wrapGap = 0.2f
+        )
+        // three lines: 2 steps of 0.5 * 200 * (1 + 0.2)
+        assertEquals(-100f, points[1], 0.001f)
+        assertEquals(240f, points[7], 0.001f)
+    }
+
+    /** The turned envelope of the local box is what the overlay has to cover. */
+    @Test
+    fun turnedLocalBoxGrows() {
+        val points = LayerBounds.localBox(
+            capRatio = 0.7f,
+            widthRatio = 1.2f,
+            lines = 1,
+            lineHeight = 1f,
+            descent = 20f,
+            wrapGap = 0.1f
+        )
+        val turned = LayerBounds.envelope(LayerBounds.rotate(points, 30f, 120f, 0f))
+        val plain = LayerBounds.envelope(points)
+        assertEquals(true, turned.width >= plain.width)
+        assertEquals(true, turned.height >= plain.height)
+    }
 }
