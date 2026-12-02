@@ -61,11 +61,12 @@ fun BoxScope.ItemOverlay(
     }.toMap()
     val measured = if (unit > 0f) layersOf.mapNotNull { (id, layers) ->
         FloatRect.union(layers.values)?.let {
+            // Rounded so an animated layer does not reshuffle the measured layout every frame.
             id to ItemBounds(
-                (it.left - frameLeft) / unit,
-                (it.top - frameTop) / unit,
-                (it.right - frameLeft) / unit,
-                (it.bottom - frameTop) / unit
+                normalize(it.left - frameLeft, unit),
+                normalize(it.top - frameTop, unit),
+                normalize(it.right - frameLeft, unit),
+                normalize(it.bottom - frameTop, unit)
             )
         }
     }.toMap() else emptyMap()
@@ -141,6 +142,8 @@ private fun FocusRing(rect: FloatRect) {
             .border(BORDER_WIDTH, OnInk.copy(alpha = SELECTED_BORDER), shape)
     )
 }
+
+private fun normalize(value: Float, unit: Float): Float = (value / unit * 1000f).roundToInt() / 1000f
 
 private val ITEM_TOUCH = 8.dp
 private val ITEM_RADIUS = 14.dp

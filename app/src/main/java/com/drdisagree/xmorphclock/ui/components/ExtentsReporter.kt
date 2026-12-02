@@ -1,6 +1,7 @@
 package com.drdisagree.xmorphclock.ui.components
 
 import androidx.compose.ui.geometry.Offset
+import android.os.SystemClock
 import android.view.ViewTreeObserver
 import com.drdisagree.xmorphclock.domain.model.FloatRect
 import com.drdisagree.xmorphclock.engine.ClockFaceView
@@ -13,6 +14,7 @@ internal class ExtentsReporter : ViewTreeObserver.OnPreDrawListener {
     private var view: ClockFaceView? = null
     private var observer: ViewTreeObserver? = null
     private var last: Map<String, FloatRect> = emptyMap()
+    private var lastSentAt = 0L
 
     fun attach(target: ClockFaceView) {
         if (view === target) return
@@ -36,10 +38,13 @@ internal class ExtentsReporter : ViewTreeObserver.OnPreDrawListener {
         val rects = target.renderedRects().mapValues { (_, rect) ->
             FloatRect(rect.left + shift.x, rect.top + shift.y, rect.right + shift.x, rect.bottom + shift.y)
         }
-        if (!same(rects, last)) {
-            last = rects
-            listener(rects)
-        }
+        if (same(rects, last)) return true
+        // Animated layers move every frame; report at a calm rate so the preview stays smooth.
+        val now = SystemClock.uptimeMillis()
+        if (last.isNotEmpty() && now - lastSentAt < UPDATE_INTERVAL_MS) return true
+        lastSentAt = now
+        last = rects
+        listener(rects)
         return true
     }
 
@@ -54,5 +59,6 @@ internal class ExtentsReporter : ViewTreeObserver.OnPreDrawListener {
 
     private companion object {
         const val TOLERANCE = 0.5f
+        const val UPDATE_INTERVAL_MS = 100L
     }
 }

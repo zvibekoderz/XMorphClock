@@ -66,6 +66,7 @@ import com.drdisagree.xmorphclock.engine.render.FaceGlyphs
 import com.drdisagree.xmorphclock.engine.render.FaceValues
 import com.drdisagree.xmorphclock.engine.render.GlassRenderer
 import com.drdisagree.xmorphclock.engine.render.IdleFade
+import com.drdisagree.xmorphclock.engine.render.LayerBounds
 import com.drdisagree.xmorphclock.engine.render.LayerMetrics
 import com.drdisagree.xmorphclock.engine.render.LyricText
 import com.drdisagree.xmorphclock.engine.render.Leaf
@@ -1863,27 +1864,28 @@ class ClockFaceView(
             (placement.capRatio * (placement.lineHeight + 1f) / 2f - placement.drop)
         val pivotX = left + boxWidth / 2f
         val pivotY = baseline - placement.capRatio * placement.stretch * placement.size / 2f
+        // The renderer turns and tilts the canvas, so the painted pixels leave the layout box.
+        val turned = LayerBounds.rotated(LayerBounds.box(left, top, boxWidth, boxHeight), placement.rotation, pivotX, pivotY)
         val matrix = Matrix()
-        if (placement.rotation != 0f) matrix.setRotate(placement.rotation, pivotX, pivotY)
         if (placement.tiltX != 0f || placement.tiltY != 0f) {
             tiltInto(tiltMatrix, placement.tiltX, placement.tiltY, pivotX, pivotY, max(boxWidth, boxHeight))
-            matrix.preConcat(tiltMatrix)
+            matrix.postConcat(tiltMatrix)
         }
         val anim = animOf(layer, now, placement.size)
         if (anim.active) {
-            if (anim.scale != 1f) matrix.preScale(anim.scale, anim.scale, pivotX, pivotY)
-            if (anim.rotation != 0f) matrix.preRotate(anim.rotation, pivotX, pivotY)
-            if (anim.dx != 0f || anim.dy != 0f) matrix.preTranslate(anim.dx, anim.dy)
+            if (anim.scale != 1f) matrix.postScale(anim.scale, anim.scale, pivotX, pivotY)
+            if (anim.rotation != 0f) matrix.postRotate(anim.rotation, pivotX, pivotY)
+            if (anim.dx != 0f || anim.dy != 0f) matrix.postTranslate(anim.dx, anim.dy)
         }
         val corners = FloatArray(8)
-        corners[0] = left
-        corners[1] = top
-        corners[2] = left + boxWidth
-        corners[3] = top
-        corners[4] = left + boxWidth
-        corners[5] = top + boxHeight
-        corners[6] = left
-        corners[7] = top + boxHeight
+        corners[0] = turned.left
+        corners[1] = turned.top
+        corners[2] = turned.right
+        corners[3] = turned.top
+        corners[4] = turned.right
+        corners[5] = turned.bottom
+        corners[6] = turned.left
+        corners[7] = turned.bottom
         matrix.mapPoints(corners)
         return FloatRect(
             left = minOf(corners[0], corners[2], corners[4], corners[6]),
